@@ -6,11 +6,17 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Тифліс — презентація</title>
 <!--
-  Презентація «Тифліс». Окремий файл бренду, у порталі не підключений.
-  15 слайдів 1920×1080: фон бренду, емблема зверху ліворуч,
-  сучасний грузинський орнамент унизу з написом «Тифліс» по центру.
-  Вміст слайда додається всередину <div class="content"> відповідного слайда.
-  Керування: ← → / пробіл / клік; F — на весь екран; друк у PDF — Ctrl+P.
+  Презентація «Тифліс»: конкурси новорічного корпоративу. Окремий файл бренду, у порталі не підключений.
+  Слайди 1920×1080: фон бренду, емблема, сучасний грузинський орнамент унизу з написом «Тифліс».
+
+  ФОТО ПІДСТАВЛЯЮТЬСЯ САМІ — достатньо покласти файл із потрібною назвою (jpg/jpeg/png/webp):
+    Конкурс №1 «Чиє це?»       photos/k1/01-1.jpg  01-2.jpg  01-3.jpg   — три предмети колеги №1
+                               photos/k1/01-hto.jpg                    — фото самого колеги
+    Конкурс №2 «Двоє в одному»  photos/k2/01-mix.jpg                    — обʼєднане обличчя пари №1
+                               photos/k2/01-a.jpg  01-b.jpg            — фото обох колег
+  Імена — у тексті слайдів відповіді (шукайте «Імʼя колеги»).
+
+  Керування: → / пробіл / клік — наступний предмет або слайд; ← — назад; F — повний екран; Ctrl+P — PDF.
 -->
 <style>
   @font-face { font-family: 'Golos Text'; font-weight: 400; font-display: block; src: url('fonts/golos-text-cyrillic-400-normal.woff2') format('woff2'); }
@@ -87,6 +93,51 @@
   .photo img { width: 100%; height: 100%; object-fit: contain; }
   .photo span { font-size: 26px; letter-spacing: .2em; text-transform: uppercase; color: rgba(209, 180, 107, .4); }
 
+  /* ── Конкурс №1: три предмети, що відкриваються по черзі ── */
+  .round { height: 100%; display: grid; grid-template-rows: auto 1fr; justify-items: center; gap: 34px; }
+  .round .eyebrow { font-size: 26px; }
+  .trio { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+  .item { display: grid; grid-template-rows: 1fr auto; gap: 18px; min-height: 0; }
+  .item .photo { width: 100%; outline-offset: 8px; }
+  .item figcaption { text-align: center; font-size: 24px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-soft); }
+  .photo { position: relative; }
+  .photo .q {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 220px; font-weight: 600; color: rgba(209, 180, 107, .14);
+    opacity: 0; transition: opacity .4s ease;
+  }
+  .photo > img, .photo > span { transition: opacity .55s ease, transform .7s cubic-bezier(.23, 1, .32, 1); }
+  .step:not(.is-shown) .photo > img,
+  .step:not(.is-shown) .photo > span { opacity: 0; transform: scale(.94); }
+  .step:not(.is-shown) .photo .q { opacity: 1; }
+  .step:not(.is-shown) figcaption { opacity: .35; }
+
+  /* ── Відповідь: фото колеги + конфеті ── */
+  .answer { height: 100%; display: grid; grid-template-columns: 560px 1fr; gap: 90px; align-items: center; padding: 0 60px 0 120px; }
+  .answer .photo { width: 560px; height: 640px; outline-offset: 12px; }
+  .answer .says { margin: 0; font-size: 46px; color: #D9D3C7; }
+  .answer .name { margin: 18px 0 0; font-size: 112px; font-weight: 600; line-height: 1; color: var(--gold); }
+  .answer .divider { justify-content: flex-start; }
+  .answer .divider::before { display: none; }
+
+  .pair { height: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 56px; padding: 0 140px; }
+  .pair figure { margin: 0; display: grid; gap: 26px; justify-items: center; }
+  .pair .photo { width: 520px; height: 560px; outline-offset: 12px; }
+  .pair .name { margin: 0; font-size: 56px; font-weight: 600; color: var(--gold); text-align: center; }
+  .pair .plus { width: 26px; height: 26px; background: var(--gold); transform: rotate(45deg); }
+
+  .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+  .confetti i {
+    position: absolute; top: -40px; width: var(--w); height: var(--h); background: var(--c);
+    animation: fall var(--d) cubic-bezier(.25, .6, .45, 1) var(--delay) forwards;
+    opacity: 0;
+  }
+  @keyframes fall {
+    0%   { opacity: 1; transform: translate(0, 0) rotate(0); }
+    85%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), 1160px) rotate(var(--r)); }
+  }
+
   .ornament { position: absolute; left: 0; bottom: 0; width: 1920px; height: 180px; display: block; }
 
   .nav-hint {
@@ -101,7 +152,9 @@
     html, body { height: auto; overflow: visible; background: none; }
     .deck { position: static; display: block; }
     .slide { position: relative; left: 0; top: 0; transform: none; visibility: visible; break-after: page; }
-    .nav-hint { display: none; }
+    .nav-hint, .confetti { display: none; }
+    .step .photo > img, .step .photo > span { opacity: 1 !important; transform: none !important; }
+    .step .photo .q { opacity: 0 !important; }
   }
 </style>
 </head>
@@ -190,10 +243,10 @@
 
 <main class="deck">
 
-  <!-- ═══ Слайд 1 ═══ -->
-  <section class="slide is-active" data-slide="1">
+  <!-- ═══ Титульний ═══ -->
+  <section class="slide">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">01 / 15</div>
+    <div class="num"></div>
     <div class="content">
       <div class="center">
         <p class="eyebrow">Новорічний корпоратив</p>
@@ -205,186 +258,602 @@
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
-  <!-- ═══ Слайд 2 ═══ -->
-  <section class="slide" data-slide="2">
+  <!-- ═══ Конкурс №1 — правила ═══ -->
+  <section class="slide">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">02 / 15</div>
+    <div class="num"></div>
     <div class="content">
       <div class="center">
         <p class="eyebrow">Конкурс №1</p>
         <h2 class="title title--md">Чиє це?</h2>
-        <p class="lead">Впізнай колегу за речами, які він любить найбільше</p>
+        <p class="lead">Впізнай колегу за його улюбленими речами</p>
         <div class="divider"><i></i></div>
-        <p class="note">На екрані — річ, без якої хтось із нас не уявляє свого дня.<br>Хто першим правильно назве власника — отримує бал.</p>
+        <p class="note">Про кожного — три речі, від найхитрішої до найочевиднішої.<br>Не вгадали — відкриваємо наступну підказку.</p>
       </div>
     </div>
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
-  <!-- ═══ Слайд 3 ═══ -->
-  <section class="slide" data-slide="3">
+  <!-- ═══ Конкурс №1 · колега 01 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">03 / 15</div>
+    <div class="num"></div>
     <div class="content">
-      <!-- Шаблон «Чиє це?»: замініть <span> на <img src="photos/назва.jpg" alt="">.
-           Щоб додати ще слайд — скопіюйте цей блок у наступний слайд. -->
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 1 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/01-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/01-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/01-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 01 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/01-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 02 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 2 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/02-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/02-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/02-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 02 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/02-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 03 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 3 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/03-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/03-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/03-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 03 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/03-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 04 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 4 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/04-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/04-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/04-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 04 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/04-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 05 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 5 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/05-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/05-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/05-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 05 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/05-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 06 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 6 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/06-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/06-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/06-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 06 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/06-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 07 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 7 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/07-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/07-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/07-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 07 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/07-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 08 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 8 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/08-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/08-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/08-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 08 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/08-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 09 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 9 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/09-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/09-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/09-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 09 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/09-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 10 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 10 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/10-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/10-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/10-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 10 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/10-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 11 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 11 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/11-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/11-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/11-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 11 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/11-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 12 — предмети (відкриваються по кліку) ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="round">
+        <p class="eyebrow">Чиє це? · Колега 12 з 12</p>
+        <div class="trio">
+          <figure class="item"><div class="photo" data-photo="photos/k1/12-1.jpg"><span>Предмет 1</span></div><figcaption>Підказка 1</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/12-2.jpg"><span>Предмет 2</span></div><figcaption>Підказка 2</figcaption></figure>
+          <figure class="item step"><div class="photo" data-photo="photos/k1/12-3.jpg"><span>Предмет 3</span></div><figcaption>Остання підказка</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №1 · колега 12 — відповідь ═══ -->
+  <section class="slide party">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="answer">
+        <div class="photo" data-photo="photos/k1/12-hto.jpg"><span>Фото колеги</span></div>
+        <div>
+          <p class="says">Так, це ж</p>
+          <p class="name">Імʼя колеги</p>
+          <div class="divider"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №2 — правила ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
+      <div class="center">
+        <p class="eyebrow">Конкурс №2</p>
+        <h2 class="title title--md">Двоє в одному</h2>
+        <p class="lead">На фото — обличчя двох колег, злиті в одне</p>
+        <div class="divider"><i></i></div>
+        <p class="note">Розгадайте, хто з нашої команди тут «змішався».<br>Назвіть обох — і пара розгадана.</p>
+      </div>
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Конкурс №2 · пара 01 — об'єднане фото ═══ -->
+  <section class="slide">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num"></div>
+    <div class="content">
       <div class="guess">
-        <p class="eyebrow">Чиє це? · Річ №1</p>
-        <div class="photo"><span>Фото предмета</span></div>
+        <p class="eyebrow">Двоє в одному · Пара 1</p>
+        <div class="photo" data-photo="photos/k2/01-mix.jpg"><span>Обʼєднане фото</span></div>
       </div>
     </div>
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
-  <!-- ═══ Слайд 4 ═══ -->
-  <section class="slide" data-slide="4">
+  <!-- ═══ Конкурс №2 · пара 01 — відповідь ═══ -->
+  <section class="slide party">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">04 / 15</div>
+    <div class="num"></div>
     <div class="content">
-      <!-- вміст слайда 4 -->
+      <div class="pair">
+        <figure><div class="photo" data-photo="photos/k2/01-a.jpg"><span>Фото колеги</span></div><p class="name">Імʼя колеги</p></figure>
+        <i class="plus"></i>
+        <figure><div class="photo" data-photo="photos/k2/01-b.jpg"><span>Фото колеги</span></div><p class="name">Імʼя колеги</p></figure>
+      </div>
     </div>
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
-  <!-- ═══ Слайд 5 ═══ -->
-  <section class="slide" data-slide="5">
+  <!-- ═══ Конкурс №2 · пара 02 — об'єднане фото ═══ -->
+  <section class="slide">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">05 / 15</div>
+    <div class="num"></div>
     <div class="content">
-      <!-- вміст слайда 5 -->
+      <div class="guess">
+        <p class="eyebrow">Двоє в одному · Пара 2</p>
+        <div class="photo" data-photo="photos/k2/02-mix.jpg"><span>Обʼєднане фото</span></div>
+      </div>
     </div>
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
-  <!-- ═══ Слайд 6 ═══ -->
-  <section class="slide" data-slide="6">
+  <!-- ═══ Конкурс №2 · пара 02 — відповідь ═══ -->
+  <section class="slide party">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">06 / 15</div>
+    <div class="num"></div>
     <div class="content">
-      <!-- вміст слайда 6 -->
+      <div class="pair">
+        <figure><div class="photo" data-photo="photos/k2/02-a.jpg"><span>Фото колеги</span></div><p class="name">Імʼя колеги</p></figure>
+        <i class="plus"></i>
+        <figure><div class="photo" data-photo="photos/k2/02-b.jpg"><span>Фото колеги</span></div><p class="name">Імʼя колеги</p></figure>
+      </div>
     </div>
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
-  <!-- ═══ Слайд 7 ═══ -->
-  <section class="slide" data-slide="7">
+  <!-- ═══ Конкурс №2 · пара 03 — об'єднане фото ═══ -->
+  <section class="slide">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">07 / 15</div>
+    <div class="num"></div>
     <div class="content">
-      <!-- вміст слайда 7 -->
+      <div class="guess">
+        <p class="eyebrow">Двоє в одному · Пара 3</p>
+        <div class="photo" data-photo="photos/k2/03-mix.jpg"><span>Обʼєднане фото</span></div>
+      </div>
     </div>
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
-  <!-- ═══ Слайд 8 ═══ -->
-  <section class="slide" data-slide="8">
+  <!-- ═══ Конкурс №2 · пара 03 — відповідь ═══ -->
+  <section class="slide party">
     <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">08 / 15</div>
+    <div class="num"></div>
     <div class="content">
-      <!-- вміст слайда 8 -->
-    </div>
-    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
-  </section>
-
-  <!-- ═══ Слайд 9 ═══ -->
-  <section class="slide" data-slide="9">
-    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">09 / 15</div>
-    <div class="content">
-      <!-- вміст слайда 9 -->
-    </div>
-    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
-  </section>
-
-  <!-- ═══ Слайд 10 ═══ -->
-  <section class="slide" data-slide="10">
-    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">10 / 15</div>
-    <div class="content">
-      <!-- вміст слайда 10 -->
-    </div>
-    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
-  </section>
-
-  <!-- ═══ Слайд 11 ═══ -->
-  <section class="slide" data-slide="11">
-    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">11 / 15</div>
-    <div class="content">
-      <!-- вміст слайда 11 -->
-    </div>
-    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
-  </section>
-
-  <!-- ═══ Слайд 12 ═══ -->
-  <section class="slide" data-slide="12">
-    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">12 / 15</div>
-    <div class="content">
-      <!-- вміст слайда 12 -->
-    </div>
-    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
-  </section>
-
-  <!-- ═══ Слайд 13 ═══ -->
-  <section class="slide" data-slide="13">
-    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">13 / 15</div>
-    <div class="content">
-      <!-- вміст слайда 13 -->
-    </div>
-    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
-  </section>
-
-  <!-- ═══ Слайд 14 ═══ -->
-  <section class="slide" data-slide="14">
-    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">14 / 15</div>
-    <div class="content">
-      <!-- вміст слайда 14 -->
-    </div>
-    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
-  </section>
-
-  <!-- ═══ Слайд 15 ═══ -->
-  <section class="slide" data-slide="15">
-    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
-    <div class="num">15 / 15</div>
-    <div class="content">
-      <!-- вміст слайда 15 -->
+      <div class="pair">
+        <figure><div class="photo" data-photo="photos/k2/03-a.jpg"><span>Фото колеги</span></div><p class="name">Імʼя колеги</p></figure>
+        <i class="plus"></i>
+        <figure><div class="photo" data-photo="photos/k2/03-b.jpg"><span>Фото колеги</span></div><p class="name">Імʼя колеги</p></figure>
+      </div>
     </div>
     <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
   </section>
 
 </main>
-<div class="nav-hint">← → гортати · F повний екран</div>
+<div class="nav-hint">→ далі · ← назад · F повний екран</div>
 
 <script>
   (() => {
     const slides = [...document.querySelectorAll('.slide')];
-    let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+    const total = slides.length;
+    const pad = (n) => String(n).padStart(2, '0');
+    slides.forEach((el, k) => { el.querySelector('.num').textContent = `${pad(k + 1)} / ${pad(total)}`; });
 
-    const fit = () => {
-      const s = Math.min(innerWidth / 1920, innerHeight / 1080);
-      document.documentElement.style.setProperty('--scale', s);
+    // Фото за домовленою назвою: пробуємо розширення по черзі, нема файлу — лишається напис-заглушка.
+    const EXT = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'PNG'];
+    document.querySelectorAll('.photo[data-photo]').forEach((box) => {
+      const q = document.createElement('div'); q.className = 'q'; q.textContent = '?'; box.prepend(q);
+      const base = box.dataset.photo.replace(/\.[a-z]+$/i, '');
+      const tryExt = (i) => {
+        if (i >= EXT.length) return;
+        const img = new Image();
+        img.alt = '';
+        img.onload = () => { box.querySelector('span')?.remove(); box.append(img); };
+        img.onerror = () => tryExt(i + 1);
+        img.src = `${base}.${EXT[i]}`;
+      };
+      tryExt(0);
+    });
+
+    // Конфеті на слайдах відповіді
+    const COLORS = ['#D1B46B', '#E9D49A', '#F4F0E8', '#9E2B3A', '#BFA25A'];
+    const party = (el) => {
+      el.querySelector('.confetti')?.remove();
+      const box = document.createElement('div'); box.className = 'confetti';
+      for (let n = 0; n < 160; n++) {
+        const i = document.createElement('i');
+        const w = 8 + Math.random() * 12;
+        i.style.cssText = `left:${Math.random() * 100}%;--w:${w}px;--h:${w * (Math.random() < .5 ? .45 : 1)}px;`
+          + `--c:${COLORS[n % COLORS.length]};--d:${2.6 + Math.random() * 2.4}s;--delay:${Math.random() * 1.2}s;`
+          + `--dx:${(Math.random() - .5) * 320}px;--r:${(Math.random() - .5) * 1440}deg;`
+          + (Math.random() < .3 ? 'border-radius:50%;' : '');
+        box.append(i);
+      }
+      el.append(box);
     };
-    const show = (n) => {
-      i = Math.max(0, Math.min(slides.length - 1, n));
+
+    let i = Math.max(0, Math.min(total - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+    const steps = (el) => [...el.querySelectorAll('.step')];
+
+    const fit = () => document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1920, innerHeight / 1080));
+    const show = (n, { revealAll = false } = {}) => {
+      i = Math.max(0, Math.min(total - 1, n));
       slides.forEach((el, k) => el.classList.toggle('is-active', k === i));
+      const cur = slides[i];
+      steps(cur).forEach((s) => s.classList.toggle('is-shown', revealAll));
+      if (cur.classList.contains('party')) party(cur);
       history.replaceState(null, '', '#' + (i + 1));
+    };
+    const next = () => {
+      const hidden = steps(slides[i]).find((s) => !s.classList.contains('is-shown'));
+      if (hidden) hidden.classList.add('is-shown'); else if (i < total - 1) show(i + 1);
+    };
+    const prev = () => {
+      const shown = steps(slides[i]).filter((s) => s.classList.contains('is-shown'));
+      if (shown.length) shown.at(-1).classList.remove('is-shown'); else if (i > 0) show(i - 1, { revealAll: true });
     };
 
     addEventListener('resize', fit);
     addEventListener('keydown', (e) => {
-      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
-      else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
       else if (e.key === 'Home') show(0);
-      else if (e.key === 'End') show(slides.length - 1);
-      else if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') {
+      else if (e.key === 'End') show(total - 1);
+      else if ('fFаА'.includes(e.key)) {
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
       }
     });
-    addEventListener('click', (e) => show(e.clientX < innerWidth / 3 ? i - 1 : i + 1));
+    addEventListener('click', (e) => (e.clientX < innerWidth / 3 ? prev() : next()));
 
     fit();
     show(i);
