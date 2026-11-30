@@ -302,7 +302,7 @@
     <div class="num"></div>
     <div class="content">
       <div class="answer">
-        <div class="photo" data-photo="photos/k1/01-hto.jpg"><span>Фото колеги</span></div>
+        <div class="photo" data-photo="photos/k1/01-hto.jpg" data-pos="32% 40%"><span>Фото колеги</span></div>
         <div>
           <p class="says">Так, це ж</p>
           <p class="name">Владислав Сергійович</p>
@@ -881,6 +881,7 @@
         if (i >= EXT.length) return;
         const img = new Image();
         img.alt = '';
+        if (box.dataset.pos) img.style.objectPosition = box.dataset.pos; // куди зсунути кадр, напр. "30% 35%"
         img.onload = () => { box.querySelector('span')?.remove(); box.append(img); };
         img.onerror = () => tryExt(i + 1);
         img.src = `${base}.${EXT[i]}`;
