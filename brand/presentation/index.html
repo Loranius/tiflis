@@ -868,7 +868,7 @@
     slides.forEach((el, k) => { el.querySelector('.num').textContent = `${pad(k + 1)} / ${pad(total)}`; });
 
     // Фото за домовленою назвою: пробуємо розширення по черзі, нема файлу — лишається напис-заглушка.
-    const EXT = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'PNG'];
+    const EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'JPG', 'PNG'];
     document.querySelectorAll('.photo[data-photo]').forEach((box) => {
       const q = document.createElement('div'); q.className = 'q'; q.textContent = '?'; box.prepend(q);
       const base = box.dataset.photo.replace(/\.[a-z]+$/i, '');
