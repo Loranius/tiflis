@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Тифліс — презентація</title>
+<!--
+  Презентація «Тифліс». Окремий файл бренду, у порталі не підключений.
+  15 слайдів 1920×1080: фон бренду, емблема зверху ліворуч,
+  сучасний грузинський орнамент унизу з написом «Тифліс» по центру.
+  Вміст слайда додається всередину <div class="content"> відповідного слайда.
+  Керування: ← → / пробіл / клік; F — на весь екран; друк у PDF — Ctrl+P.
+-->
+<style>
+  @font-face { font-family: 'Golos Text'; font-weight: 400; font-display: block; src: url('fonts/golos-text-cyrillic-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Golos Text'; font-weight: 500; font-display: block; src: url('fonts/golos-text-cyrillic-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Golos Text'; font-weight: 600; font-display: block; src: url('fonts/golos-text-cyrillic-600-normal.woff2') format('woff2'); }
+
+  :root {
+    /* Кольори бренду з логотипу (як у src/theme/tiflis-theme.css) */
+    --ground: #161514;
+    --charcoal: #2B2A29;
+    --gold: #D1B46B;
+    --gold-soft: rgba(209, 180, 107, 0.55);
+    --gold-faint: rgba(209, 180, 107, 0.18);
+    --text: #F4F0E8;
+    --font: 'Golos Text', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0c0b0b; }
+  body { font-family: var(--font); color: var(--text); overflow: hidden; }
+
+  .deck { position: fixed; inset: 0; display: grid; place-items: center; }
+
+  .slide {
+    position: absolute;
+    width: 1920px; height: 1080px;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%) scale(var(--scale, 1));
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 42%, rgba(209, 180, 107, 0.05), transparent 70%),
+      linear-gradient(180deg, #232120 0%, #1d1c1b 55%, var(--ground) 100%);
+    visibility: hidden;
+  }
+  .slide.is-active { visibility: visible; }
+
+  /* Тонка рамка-обрамлення */
+  .slide::before {
+    content: ''; position: absolute; inset: 28px;
+    border: 1px solid var(--gold-faint);
+    pointer-events: none;
+  }
+
+  .emblem { position: absolute; top: 64px; left: 80px; width: 150px; height: auto; opacity: .95; }
+  .num {
+    position: absolute; top: 74px; right: 84px;
+    font-size: 22px; font-weight: 500; letter-spacing: .18em; color: var(--gold-soft);
+  }
+
+  /* Порожнє поле для вмісту */
+  .content { position: absolute; left: 80px; right: 80px; top: 200px; bottom: 210px; }
+
+  .ornament { position: absolute; left: 0; bottom: 0; width: 1920px; height: 180px; display: block; }
+
+  .nav-hint {
+    position: fixed; right: 16px; bottom: 12px; z-index: 2;
+    font: 500 13px/1 var(--font); color: rgba(244, 240, 232, .35); letter-spacing: .06em;
+    transition: opacity .6s ease; }
+  .nav-hint.is-hidden { opacity: 0;
+  }
+
+  @media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { height: auto; overflow: visible; background: none; }
+    .deck { position: static; display: block; }
+    .slide { position: relative; left: 0; top: 0; transform: none; visibility: visible; break-after: page; }
+    .nav-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Орнамент: описаний один раз, кожен слайд використовує його через <use>. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Ланка плетеного ланцюга: дві хвилі утворюють «лінзу» з ромбом усередині
+         (ромб — як крапки над «i» у логотипі). -->
+    <pattern id="chain-l" x="36" y="36" width="72" height="112" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#D1B46B" stroke-width="1.6" stroke-linecap="round">
+        <path d="M0 56 C 14 22, 58 22, 72 56"/>
+        <path d="M0 56 C 14 90, 58 90, 72 56"/>
+        <path d="M36 34 L58 56 L36 78 L14 56 Z" stroke-opacity=".7"/>
+      </g>
+      <path d="M36 49 L43 56 L36 63 L29 56 Z" fill="#D1B46B"/>
+      <circle cx="0" cy="56" r="3" fill="#D1B46B"/>
+      <circle cx="72" cy="56" r="3" fill="#D1B46B"/>
+      <!-- дрібні «зерна» між ланками -->
+      <circle cx="0" cy="20" r="1.8" fill="#D1B46B" fill-opacity=".6"/>
+      <circle cx="0" cy="92" r="1.8" fill="#D1B46B" fill-opacity=".6"/>
+    </pattern>
+    <pattern id="chain-r" x="12" y="36" width="72" height="112" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#D1B46B" stroke-width="1.6" stroke-linecap="round">
+        <path d="M0 56 C 14 22, 58 22, 72 56"/>
+        <path d="M0 56 C 14 90, 58 90, 72 56"/>
+        <path d="M36 34 L58 56 L36 78 L14 56 Z" stroke-opacity=".7"/>
+      </g>
+      <path d="M36 49 L43 56 L36 63 L29 56 Z" fill="#D1B46B"/>
+      <circle cx="0" cy="56" r="3" fill="#D1B46B"/>
+      <circle cx="72" cy="56" r="3" fill="#D1B46B"/>
+      <!-- (права половина) дрібні «зерна» між ланками -->
+      <circle cx="0" cy="20" r="1.8" fill="#D1B46B" fill-opacity=".6"/>
+      <circle cx="0" cy="92" r="1.8" fill="#D1B46B" fill-opacity=".6"/>
+    </pattern>
+
+    <!-- Борджгалі: семипроменеве сонячне коло, в лінійному сучасному виконанні -->
+    <g id="borjgali">
+      <circle r="30" fill="none" stroke="#D1B46B" stroke-width="1.4" stroke-opacity=".55"/>
+      <g fill="#D1B46B">
+        <path id="arm" d="M0 -4 C 6 -12, 20 -20, 25 -10 C 17 -16, 8 -10, 3 -2 Z"/>
+        <use href="#arm" transform="rotate(51.43)"/>
+        <use href="#arm" transform="rotate(102.86)"/>
+        <use href="#arm" transform="rotate(154.29)"/>
+        <use href="#arm" transform="rotate(205.71)"/>
+        <use href="#arm" transform="rotate(257.14)"/>
+        <use href="#arm" transform="rotate(308.57)"/>
+      </g>
+      <circle r="3.2" fill="#161514" stroke="#D1B46B" stroke-width="1.4"/>
+    </g>
+
+    <mask id="cartouche-cut">
+      <rect width="1920" height="180" fill="#fff"/>
+      <rect x="612" y="0" width="696" height="180" fill="#000"/>
+    </mask>
+
+    <symbol id="ornament-band" viewBox="0 0 1920 180">
+      <!-- лінії-рамки стрічки: зовнішні суцільні, переходять у картуш; внутрішні — розірвані -->
+      <g stroke="#D1B46B" stroke-width="1.2">
+        <line x1="28" y1="30" x2="1892" y2="30" stroke-opacity=".85"/>
+        <line x1="28" y1="154" x2="1892" y2="154" stroke-opacity=".85"/>
+        <g mask="url(#cartouche-cut)" stroke-opacity=".35">
+          <line x1="28" y1="38" x2="1892" y2="38"/>
+          <line x1="28" y1="146" x2="1892" y2="146"/>
+        </g>
+      </g>
+      <!-- ланцюг: рівно 8 ланок з кожного боку -->
+      <rect x="36" y="38" width="576" height="108" fill="url(#chain-l)" opacity=".9"/>
+      <rect x="1308" y="38" width="576" height="108" fill="url(#chain-r)" opacity=".9"/>
+
+      <!-- картуш по центру з написом -->
+      <g fill="none" stroke="#D1B46B" stroke-width="1.4">
+        <path d="M660 30 L1260 30 L1296 92 L1260 154 L660 154 L624 92 Z"/>
+        <path d="M670 40 L1250 40 L1280 92 L1250 144 L670 144 L640 92 Z" stroke-opacity=".4"/>
+      </g>
+      <path d="M612 92 L620 84 L628 92 L620 100 Z M1292 92 L1300 84 L1308 92 L1300 100 Z" fill="#D1B46B"/>
+      <use href="#borjgali" transform="translate(712 92)"/>
+      <use href="#borjgali" transform="translate(1208 92) scale(-1 1)"/>
+      <text x="960" y="92" text-anchor="middle" dominant-baseline="central"
+            font-family="Golos Text, system-ui, sans-serif" font-weight="500" font-size="54"
+            letter-spacing="17" fill="#D1B46B">ТИФЛІС</text>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="deck">
+
+  <!-- ═══ Слайд 1 ═══ -->
+  <section class="slide is-active" data-slide="1">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">01 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 1 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 2 ═══ -->
+  <section class="slide" data-slide="2">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">02 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 2 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 3 ═══ -->
+  <section class="slide" data-slide="3">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">03 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 3 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 4 ═══ -->
+  <section class="slide" data-slide="4">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">04 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 4 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 5 ═══ -->
+  <section class="slide" data-slide="5">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">05 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 5 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 6 ═══ -->
+  <section class="slide" data-slide="6">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">06 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 6 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 7 ═══ -->
+  <section class="slide" data-slide="7">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">07 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 7 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 8 ═══ -->
+  <section class="slide" data-slide="8">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">08 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 8 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 9 ═══ -->
+  <section class="slide" data-slide="9">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">09 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 9 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 10 ═══ -->
+  <section class="slide" data-slide="10">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">10 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 10 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 11 ═══ -->
+  <section class="slide" data-slide="11">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">11 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 11 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 12 ═══ -->
+  <section class="slide" data-slide="12">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">12 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 12 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 13 ═══ -->
+  <section class="slide" data-slide="13">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">13 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 13 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 14 ═══ -->
+  <section class="slide" data-slide="14">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">14 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 14 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+  <!-- ═══ Слайд 15 ═══ -->
+  <section class="slide" data-slide="15">
+    <img class="emblem" src="../tiflis-logo-gold-transparent.png" alt="Tiflis restaurant">
+    <div class="num">15 / 15</div>
+    <div class="content">
+      <!-- вміст слайда 15 -->
+    </div>
+    <svg class="ornament" viewBox="0 0 1920 180" aria-hidden="true"><use href="#ornament-band"/></svg>
+  </section>
+
+</main>
+<div class="nav-hint">← → гортати · F повний екран</div>
+
+<script>
+  (() => {
+    const slides = [...document.querySelectorAll('.slide')];
+    let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+
+    const fit = () => {
+      const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+      document.documentElement.style.setProperty('--scale', s);
+    };
+    const show = (n) => {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((el, k) => el.classList.toggle('is-active', k === i));
+      history.replaceState(null, '', '#' + (i + 1));
+    };
+
+    addEventListener('resize', fit);
+    addEventListener('keydown', (e) => {
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+      else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+      else if (e.key === 'Home') show(0);
+      else if (e.key === 'End') show(slides.length - 1);
+      else if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') {
+        document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+      }
+    });
+    addEventListener('click', (e) => show(e.clientX < innerWidth / 3 ? i - 1 : i + 1));
+
+    fit();
+    show(i);
+    setTimeout(() => document.querySelector('.nav-hint')?.classList.add('is-hidden'), 3500);
+  })();
+</script>
+</body>
+</html>
