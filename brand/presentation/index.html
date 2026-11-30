@@ -90,15 +90,18 @@
     border: 1px solid var(--gold-soft); outline: 1px solid var(--gold-faint); outline-offset: 10px;
     background: rgba(0, 0, 0, .18); overflow: hidden;
   }
-  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .photo span { font-size: 26px; letter-spacing: .2em; text-transform: uppercase; color: rgba(209, 180, 107, .4); }
 
   /* ── Конкурс №1: три предмети, що відкриваються по черзі ── */
   .round { height: 100%; display: grid; grid-template-rows: auto 1fr; justify-items: center; gap: 34px; }
   .round .eyebrow { font-size: 26px; }
-  .trio { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+  .trio { width: 100%; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
   .item { display: grid; grid-template-rows: 1fr auto; gap: 18px; min-height: 0; }
   .item .photo { width: 100%; outline-offset: 8px; }
+  /* предметні фото на білому фоні: показуємо цілком, рамка біла — фото зливається з нею */
+  .item .photo:has(img) { background: #fff; }
+  .item .photo img { object-fit: contain; padding: 18px; }
   .item figcaption { text-align: center; font-size: 24px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-soft); }
   .photo { position: relative; }
   .photo .q {
