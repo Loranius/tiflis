@@ -707,3 +707,159 @@
     transition: none !important;
   }
 }
+
+/* The team row opens today's roster in a sheet (it used to jump to the schedule). */
+button.hv3-team {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--t-line);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.hv3-team:focus-visible {
+  outline: 2px solid var(--t-gold);
+  outline-offset: -2px;
+}
+
+/* ---- Today's team sheet ---- */
+.hv3-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(8, 8, 7, 0.62);
+}
+
+.hv3-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  border: 1px solid var(--t-line-strong);
+  border-radius: 22px;
+  background: var(--t-surface);
+  color: var(--t-text);
+  font-family: var(--t-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.hv3-sheet.tiflis-modal-surface { border-color: var(--t-line-strong) !important; background: var(--t-surface); }
+.hv3-sheet :focus-visible { outline: 2px solid var(--t-gold); outline-offset: 2px; }
+
+.hv3-sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hv3-sheet-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
+.hv3-sheet-head p { margin: 4px 0 0; font-size: 13.5px; color: var(--t-text-2); }
+
+.hv3-sheet-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--t-surface-2);
+  color: var(--t-text);
+  cursor: pointer;
+}
+
+.hv3-roster {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.hv3-roster li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-top: 1px solid var(--t-line);
+}
+
+.hv3-roster li:first-child { border-top: 0; }
+
+.hv3-face.is-lg {
+  width: 44px;
+  height: 44px;
+  margin-left: 0;
+  flex: none;
+  font-size: 14px;
+}
+
+.hv3-roster-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hv3-roster-who strong {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hv3-roster-who em {
+  display: inline-block;
+  margin-left: 8px;
+  vertical-align: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--t-gold-tint);
+  color: var(--t-gold);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.hv3-roster-who small { font-size: 13px; color: var(--t-text-2); }
+
+.hv3-roster-shift {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.hv3-roster-shift small { font-size: 12.5px; color: var(--t-text-3); }
+
+.hv3-sheet-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--t-line-strong);
+  border-radius: 14px;
+  background: var(--t-surface-2);
+  color: var(--t-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .hv3-backdrop { align-items: flex-end; padding: 0; }
+  .hv3-sheet { max-width: none; max-height: 86dvh; border-radius: 22px 22px 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hv3-sheet { animation: none !important; transition: none !important; }
+}

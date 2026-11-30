@@ -1,10 +1,11 @@
-import { Cake, Check, ChevronRight, RefreshCw } from 'lucide-react';
+import { CalendarDays, Cake, Check, ChevronRight, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { m, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import charcoalWordmark from '../assets/brand/tiflis-wordmark-charcoal.png';
 import { useAuth } from '../auth/AuthProvider';
 import { useKyivDay } from '../hooks/useKyivDay';
+import { Overlay } from '../components/Overlay';
 import {
   loadDutyPlan,
   setPlannedDutyStatus,
@@ -136,6 +137,88 @@ interface TodayCashResponse {
 }
 
 type Phase = 'off' | 'before' | 'during' | 'after';
+
+/* ---------- today's team sheet ---------- */
+
+const ROLE_NAMES: Record<string, string> = {
+  sysadmin: 'Системний адміністратор',
+  admin: 'Адміністратор',
+  chef: 'Шеф-кухар',
+  cook: 'Кухар',
+  waiter: 'Офіціант',
+  bar: 'Бармен',
+  barman: 'Бармен',
+  bartender: 'Бармен',
+  hostess: 'Хостес',
+  runner: 'Ранер',
+  sommelier: 'Сомельє',
+  staff: 'Працівник',
+};
+
+function roleText(person: ScheduleStaff): string {
+  return [person.role, person.role2]
+    .filter((role): role is string => Boolean(role && role.trim()))
+    .map((role) => ROLE_NAMES[role] || role)
+    .filter((role, index, all) => all.indexOf(role) === index)
+    .join(' · ');
+}
+
+function TeamAvatar({ person, me }: { person: ScheduleStaff; me: boolean }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span className={`hv3-face is-lg${me ? ' is-me' : ''}`} aria-hidden="true">
+      <span>{initials(person.name)}</span>
+      {person.avatar && !broken ? <img src={person.avatar} alt="" loading="lazy" onError={() => setBroken(true)} /> : null}
+    </span>
+  );
+}
+
+/** Who works today: everyone on a working shift, the viewer first, with role and shift hours. */
+function TeamSheet({ team, meId, dateLabel, onClose }: {
+  team: (ScheduleStaff & { code: string })[]; meId: string; dateLabel: string; onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="hv3-backdrop" onMouseDown={onClose}>
+      <section className="hv3-sheet" role="dialog" aria-modal="true" aria-labelledby="hv3-team-title" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="hv3-sheet-head">
+          <div>
+            <h2 id="hv3-team-title">Сьогодні на зміні</h2>
+            <p>{dateLabel} · {team.length} {peopleWord(team.length)}</p>
+          </div>
+          <button type="button" className="hv3-sheet-close" onClick={onClose} aria-label="Закрити"><X size={20} /></button>
+        </div>
+        <ul className="hv3-roster">
+          {team.map((person) => {
+            const me = person.id === meId;
+            const role = roleText(person);
+            return (
+              <li key={person.id} className={me ? 'is-me' : undefined}>
+                <TeamAvatar person={person} me={me} />
+                <span className="hv3-roster-who">
+                  <strong>{person.name}{me ? <em>ти</em> : null}</strong>
+                  {role ? <small>{role}</small> : null}
+                </span>
+                <span className="hv3-roster-shift">
+                  <b className={`hv3-code${person.code.startsWith('СН') ? ' is-breakfast' : ''}`}>{person.code}</b>
+                  <small>{hhmm(shiftStart(person.code))}–{hhmm(SHIFT_END)}</small>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <Link to="/schedule" className="hv3-sheet-link" onClick={onClose}>
+          <CalendarDays size={16} aria-hidden="true" /> Відкрити графік
+        </Link>
+      </section>
+    </div>
+  );
+}
 
 /* ---------- rules ---------- */
 
@@ -345,6 +428,7 @@ export function DashboardPage() {
       .sort((left, right) => (left.id === meId ? -1 : right.id === meId ? 1 : left.name.localeCompare(right.name, 'uk')));
   }, [codeByUserToday, meId, schedule]);
   const colleagues = team.filter((person) => person.id !== meId).length;
+  const [teamOpen, setTeamOpen] = useState(false);
 
   /* birthdays: nearest upcoming, the viewer's own only on the day itself */
   const birthday = useMemo(() => {
@@ -447,7 +531,7 @@ export function DashboardPage() {
           cashPending={canCash && !todayCash?.entry}
         />
         {team.length ? (
-          <Link to="/schedule" className="hv3-team">
+          <button type="button" className="hv3-team" onClick={() => setTeamOpen(true)} aria-haspopup="dialog">
             <span className="hv3-faces" aria-hidden="true">
               {team.slice(0, 5).map((person) => (
                 <span key={person.id} className={`hv3-face${person.id === meId ? ' is-me' : ''}`}>
@@ -461,9 +545,20 @@ export function DashboardPage() {
               {working ? `Сьогодні з тобою ${colleagues} ${peopleWord(colleagues)}` : `Сьогодні працюють ${team.length} ${peopleWord(team.length)}`}
             </span>
             <ChevronRight size={18} aria-hidden="true" />
-          </Link>
+          </button>
         ) : null}
       </m.section>
+
+      {teamOpen ? (
+        <Overlay>
+          <TeamSheet
+            team={team.map((person) => ({ ...person, code: codeByUserToday.get(person.id) || '' }))}
+            meId={meId}
+            dateLabel={dateLabel}
+            onClose={() => setTeamOpen(false)}
+          />
+        </Overlay>
+      ) : null}
 
       {birthday.days === 0 && birthday.people.length ? (
         <BirthdayToday order={3} play={intro} dayKey={todayKey}>
