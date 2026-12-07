@@ -20,6 +20,7 @@ import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { StaffBirthdaysTab } from './StaffBirthdaysTab';
 import './staff-v3.css';
 import { SegThumb } from '../lib/motion';
+import { initials, plural } from '../lib/text';
 
 /* ---------- data ---------- */
 
@@ -110,10 +111,6 @@ function personRole(member: StaffMember): string {
   return [roleLabel(member.role), member.role2 ? roleLabel(member.role2) : null].filter(Boolean).join(' · ');
 }
 
-function initials(name: string): string {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() || '').join('');
-}
-
 function birthdayLabel(value: string | null): string | null {
   if (!value) return null;
   return new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(new Date(`${value}T12:00:00`));
@@ -128,14 +125,6 @@ function shiftLabel(value: StaffShift | null): string | null {
   const date = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${value.date}T12:00:00`));
   const name = SHIFT_NAMES[value.shift];
   return name ? `${date} · ${name}` : date;
-}
-
-function plural(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
 }
 
 function tenure(value: string | null): string | null {

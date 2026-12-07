@@ -412,32 +412,6 @@ textarea {
 
 }
 
-@media (max-width: 640px) {
-  .welcome-card {
-    min-height: 170px;
-    padding: 23px 20px;
-  }
-
-  .welcome-card h2 {
-    font-size: 30px;
-  }
-
-  .welcome-card p {
-    font-size: 12px;
-    line-height: 1.55;
-  }
-
-  .metric-card {
-    min-height: 112px;
-    padding: 17px;
-  }
-
-  .panel-card {
-    padding: 18px;
-    border-radius: 19px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .mobile-more-backdrop,
   .mobile-more-sheet,

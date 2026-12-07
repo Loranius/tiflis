@@ -7,6 +7,7 @@ import { useKyivDay } from '../hooks/useKyivDay';
 import { photoFileProblem, resizePhotoFile } from '../lib/photo';
 import { secureApi } from '../lib/secureApi';
 import './staff-birthdays.css';
+import { initials } from '../lib/text';
 
 interface BirthdayPerson {
   id: number;
@@ -101,11 +102,6 @@ function positionLabel(person: Pick<BirthdayPerson, 'position' | 'position_detai
   return detailLabel ? `${base} · ${detailLabel}` : base;
 }
 
-function initials(name: string): string {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '').join('');
-}
-
 function formatBirthday(month: number | null, day: number | null): string {
   if (!month || !day) return 'Не вказано';
   return new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' })
@@ -197,7 +193,6 @@ export function StaffBirthdaysTab() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
-
 
   const usedPositions = useMemo(() => {
     const set = new Set<string>();

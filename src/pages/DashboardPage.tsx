@@ -17,6 +17,8 @@ import { addDaysToDateKey, isKyivWeekday } from '../lib/time';
 import { GoldBurst, spring, useFirstTime } from '../lib/motion';
 import { CASH_SAVED_EVENT, type CashSavedDetail } from '../components/mascot/events';
 import './home-v3.css';
+import { initials, plural } from '../lib/text';
+import { isWorkingShift } from '../lib/calendar';
 
 const MLink = m.create(Link);
 
@@ -167,7 +169,7 @@ function TeamAvatar({ person, me }: { person: ScheduleStaff; me: boolean }) {
   const [broken, setBroken] = useState(false);
   return (
     <span className={`hv3-face is-lg${me ? ' is-me' : ''}`} aria-hidden="true">
-      <span>{initials(person.name)}</span>
+      <span>{initials(person.name) || '—'}</span>
       {person.avatar && !broken ? <img src={person.avatar} alt="" loading="lazy" onError={() => setBroken(true)} /> : null}
     </span>
   );
@@ -227,10 +229,6 @@ const NEXT_DAY_CUTOFF_HOUR = 13;
 const WEEKDAY_IN = ['у неділю', 'у понеділок', 'у вівторок', 'у середу', 'у четвер', 'у пʼятницю', 'у суботу'];
 const MONTHS_GENITIVE = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 
-function isWorkingShift(code: string | null | undefined): boolean {
-  return Boolean(code && !['Х', 'О'].includes(code));
-}
-
 /** Shift hours confirmed by the owner: breakfasts (СН) start at 11:00, every other working code at 12:00; all end at 22:00. */
 function shiftStart(code: string): number {
   return code === 'СН' || code === 'СН/Б' ? 11 * 60 : 12 * 60;
@@ -269,10 +267,6 @@ function greetingFor(hour: number): string {
   if (hour >= 5 && hour < 12) return 'Доброго ранку';
   if (hour >= 12 && hour < 18) return 'Добрий день';
   return 'Добрий вечір';
-}
-
-function initials(name: string): string {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() || '').join('') || '—';
 }
 
 /** Days from today (Kyiv date key) to the next occurrence of month/day, on the real calendar.
@@ -535,7 +529,7 @@ export function DashboardPage() {
             <span className="hv3-faces" aria-hidden="true">
               {team.slice(0, 5).map((person) => (
                 <span key={person.id} className={`hv3-face${person.id === meId ? ' is-me' : ''}`}>
-                  <span>{initials(person.name)}</span>
+                  <span>{initials(person.name) || '—'}</span>
                   {person.avatar ? <img src={person.avatar} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} /> : null}
                 </span>
               ))}
@@ -813,14 +807,6 @@ function CloseShift({ todayKey, cash, onSaved }: { todayKey: string; cash: Today
       <button type="submit" disabled={saving || !cashValue}>{saving ? <RefreshCw size={17} className="hv3-spin" /> : <Check size={17} />} Зберегти касу</button>
     </form>
   );
-}
-
-function plural(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
 }
 
 const peopleWord = (count: number) => plural(count, 'людина', 'людини', 'людей');

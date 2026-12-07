@@ -8,10 +8,6 @@
 }
 /* The screen entrance itself is driven by Motion in AppShell (see motion.css). */
 
-.topbar-title-transition {
-  animation: topbar-title-enter 90ms var(--t-ease-out) both;
-}
-
 .nav-item,
 .mobile-nav-item,
 .mobile-more-link {

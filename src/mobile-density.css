@@ -97,16 +97,6 @@
     grid-column: 1 / -1;
   }
 
-  body .cash-tabs-v2 {
-    padding: 6px;
-  }
-
-  body .cash-tabs-v2 button {
-    min-width: 108px !important;
-    min-height: 40px;
-    padding-inline: 11px;
-  }
-
   body .menu-section-tabs-v2,
   body .menu-category-tabs-v2,
   body .admin-tabs-v2,
@@ -143,19 +133,6 @@
     font-size: 12px !important;
   }
 
-  body .schedule-table-v2 .schedule-name-column {
-    width: 146px;
-    min-width: 146px;
-    max-width: 146px;
-  }
-
-  body .schedule-person-copy strong {
-    font-size: 10px;
-  }
-
-  body .schedule-person-copy small {
-    font-size: 8px;
-  }
 }
 
 @media (max-width: 370px) {
@@ -172,9 +149,4 @@
     padding: 11px !important;
   }
 
-  body .schedule-table-v2 .schedule-name-column {
-    width: 136px;
-    min-width: 136px;
-    max-width: 136px;
-  }
 }

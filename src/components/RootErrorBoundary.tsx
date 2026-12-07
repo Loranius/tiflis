@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { isPortalWorker } from '../lib/portalWorker';
 
 interface RootErrorBoundaryProps {
   children: ReactNode;
@@ -7,17 +8,6 @@ interface RootErrorBoundaryProps {
 interface RootErrorBoundaryState {
   error: Error | null;
   recovering: boolean;
-}
-
-function isPortalWorker(registration: ServiceWorkerRegistration): boolean {
-  const scriptUrl = registration.active?.scriptURL
-    || registration.waiting?.scriptURL
-    || registration.installing?.scriptURL
-    || '';
-  if (!scriptUrl) return false;
-
-  const expected = new URL('./sw.js', document.baseURI).href;
-  return scriptUrl === expected || new URL(scriptUrl).pathname.endsWith('/tiflis/sw.js');
 }
 
 async function clearPortalRuntime(): Promise<void> {

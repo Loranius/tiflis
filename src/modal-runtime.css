@@ -61,17 +61,6 @@ body.tiflis-modal-open {
     border-radius: 22px !important;
     box-shadow: 0 28px 90px rgba(0, 0, 0, .56) !important;
   }
-
-  /* The schedule picker used inline coordinates. It is a regular centered modal on phones. */
-  .schedule-picker-sheet.tiflis-modal-surface {
-    width: min(100%, 420px) !important;
-  }
-
-  /* Compact confirmation/access dialogs should not stretch unnecessarily. */
-  .staff-credential-sheet-v2.tiflis-modal-surface,
-  .cash-sheet-v2.tiflis-modal-surface {
-    width: min(100%, 620px) !important;
-  }
 }
 
 @media (max-width: 430px) {

@@ -156,13 +156,6 @@ body {
   background: var(--surface);
 }
 
-.operations-deferred-placeholder {
-  min-height: 420px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-}
-
 .menu-card-media-v2,
 .menu-detail-media-v2 {
   overflow: hidden;

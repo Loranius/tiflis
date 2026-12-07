@@ -8,6 +8,7 @@ import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { m } from 'motion/react';
 import { CountUp, GoldBurst, SegThumb, spring, useFirstTime } from '../lib/motion';
 import './records-v3.css';
+import { initials } from '../lib/text';
 
 /* ---------- data ---------- */
 
@@ -133,10 +134,6 @@ function humanError(reason: unknown, fallback: string): string {
   if (/Insufficient permissions/i.test(message)) return 'Немає прав змінювати цей рекорд.';
   if (/^[A-Za-z]/.test(message) || !message) return fallback;
   return message;
-}
-
-function initials(name: string): string {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() || '').join('') || '—';
 }
 
 /* ---------- page ---------- */
@@ -282,7 +279,7 @@ function Avatar({ name, avatar, size }: { name: string; avatar: string | null; s
   const [broken, setBroken] = useState(false);
   return (
     <span className={`rc3-avatar is-${size}`} aria-hidden="true">
-      {avatar && !broken ? <img src={avatar} alt="" loading="lazy" onError={() => setBroken(true)} /> : <b>{initials(name)}</b>}
+      {avatar && !broken ? <img src={avatar} alt="" loading="lazy" onError={() => setBroken(true)} /> : <b>{initials(name) || '—'}</b>}
     </span>
   );
 }

@@ -51,10 +51,6 @@ export function preloadPage(page: PageKey): Promise<unknown> {
   return request;
 }
 
-export function preloadPages(pages: PageKey[]): Promise<PromiseSettledResult<unknown>[]> {
-  return Promise.allSettled(pages.map((page) => preloadPage(page)));
-}
-
 type PrefetchModule = { prefetch?: (userId: string) => Promise<unknown> };
 
 /**

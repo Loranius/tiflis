@@ -11,6 +11,7 @@ import { Overlay } from '../components/Overlay';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import './reserve-v3.css';
 import { SegThumb } from '../lib/motion';
+import { plural } from '../lib/text';
 
 /* ---------- data ---------- */
 
@@ -146,13 +147,6 @@ function toMinutes(value: string): number { return Number(value.slice(0, 2)) * 6
 const overlaps = (startA: number, lenA: number, startB: number, lenB: number) => startA < startB + lenB && startB < startA + lenA;
 const isLive = (reservation: Reservation) => reservation.status === 'booked' || reservation.status === 'occupied';
 
-function plural(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
 const guestWord = (count: number) => plural(count, 'гість', 'гості', 'гостей');
 const reserveWord = (count: number) => plural(count, 'резерв', 'резерви', 'резервів');
 

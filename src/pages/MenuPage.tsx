@@ -19,6 +19,7 @@ import { photoFileProblem, resizePhotoFile } from '../lib/photo';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import './menu-v3.css';
 import { SegThumb } from '../lib/motion';
+import { plural } from '../lib/text';
 
 /* ---------- data ---------- */
 
@@ -140,13 +141,6 @@ function shuffled<T>(list: T[]): T[] {
 
 const hasTeaching = (item: MenuItem) => Boolean(item.explain || item.sell_line || item.pairing || (item.allergens || []).length);
 
-function plural(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
 /** After «з N»: genitive — «з 1 страви», «з 21 страви», «з 5 страв». */
 const ofDishes = (count: number) => plural(count, 'страви', 'страв', 'страв');
 const normalizeApostrophes = (value: string) => value.replace(/[’ʼ'`]/g, 'ʼ');

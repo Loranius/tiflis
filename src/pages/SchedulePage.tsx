@@ -20,6 +20,7 @@ import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { getKyivDateKey } from '../lib/time';
 import './schedule-v3.css';
 import { TabLine } from '../lib/motion';
+import { dateForDay, formatDay, isWorkingShift, moveMonth, parseMonth } from '../lib/calendar';
 
 type ShiftCode = '' | 'Р' | 'Х' | 'О' | 'СН' | 'Б' | 'С' | 'Р/Б' | 'СН/Б' | 'С/Р' | 'С/Б' | 'Д';
 
@@ -89,25 +90,6 @@ function normalizeRole(value: string | null | undefined): string {
   return value || 'staff';
 }
 
-function monthKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function parseMonth(value: string): Date {
-  const [yearText = '', monthText = ''] = value.split('-');
-  return new Date(Number(yearText), Number(monthText) - 1, 1);
-}
-
-function moveMonth(value: string, offset: number): string {
-  const date = parseMonth(value);
-  date.setMonth(date.getMonth() + offset);
-  return monthKey(date);
-}
-
-function dateForDay(month: string, day: number): string {
-  return `${month}-${String(day).padStart(2, '0')}`;
-}
-
 function cellKey(userId: string, date: string): string {
   return `${userId}|${date}`;
 }
@@ -131,10 +113,6 @@ function definitionsFor(staff: ScheduleStaff, definitions: ShiftDefinition[]): S
   return canUseBarCodes(staff) ? definitions : definitions.filter((item) => !BAR_ONLY_CODES.has(item.code));
 }
 
-function isWorkingShift(code: ShiftCode | null | undefined): boolean {
-  return Boolean(code && !['Х', 'О'].includes(code));
-}
-
 /** The half of the month that contains `todayKey` when it falls in `month`, otherwise the first half. */
 function halfFor(month: string, todayKey: string): Half {
   if (!todayKey.startsWith(`${month}-`)) return 'first';
@@ -145,11 +123,6 @@ function shortName(name: string): string {
   const parts = name.split(/\s+/).filter(Boolean);
   if (parts.length < 2) return name;
   return `${parts[0]} ${parts[1]?.[0] || ''}.`;
-}
-
-function formatDay(date: string): string {
-  return new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })
-    .format(new Date(`${date}T12:00:00`));
 }
 
 function formatShortDay(date: string): string {

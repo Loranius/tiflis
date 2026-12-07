@@ -13,7 +13,6 @@ import './styles.css';
 import './performance.css';
 import './design-system.css';
 import './legacy-navigation.css';
-import './reserve-mobile.css';
 import './modal-runtime.css';
 import './mobile-operations-fixes.css';
 import './mobile-operations-critical.css';
@@ -25,6 +24,7 @@ import './theme/tiflis-theme.css';
 import './route-transitions.css';
 import './motion.css';
 import { MotionRoot } from './lib/motion';
+import { isPortalWorker } from './lib/portalWorker';
 
 const BUILD_ID = import.meta.env.VITE_BUILD_ID || 'development';
 const RUNTIME_VERSION_KEY = 'tiflis.runtime.version';
@@ -59,17 +59,6 @@ function clearInsecureLegacyStorage() {
   } catch {
     // A denied localStorage access must not turn the whole application black.
   }
-}
-
-function isPortalWorker(registration: ServiceWorkerRegistration): boolean {
-  const scriptUrl = registration.active?.scriptURL
-    || registration.waiting?.scriptURL
-    || registration.installing?.scriptURL
-    || '';
-  if (!scriptUrl) return false;
-
-  const expected = new URL('./sw.js', document.baseURI).href;
-  return scriptUrl === expected || new URL(scriptUrl).pathname.endsWith('/tiflis/sw.js');
 }
 
 async function retireLegacyRuntime() {

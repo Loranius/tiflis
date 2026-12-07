@@ -281,94 +281,7 @@
     line-height: 1.08 !important;
   }
 
-  /* Schedule stays dense, but its labels and controls remain tappable. */
-  body .schedule-toolbar-v2 {
-    gap: 9px !important;
-    padding: 10px !important;
-  }
-
-  body .schedule-month-nav {
-    width: 100%;
-    min-width: 0;
-    justify-content: space-between !important;
-  }
-
-  body .schedule-icon-button {
-    width: 44px !important;
-    height: 44px !important;
-    flex: 0 0 auto;
-  }
-
-  body .schedule-month-title {
-    min-width: 0 !important;
-    flex: 1;
-  }
-
-  body .schedule-scope-switch button {
-    min-height: 44px !important;
-  }
-
-  body .schedule-metrics-v2 {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 7px !important;
-  }
-
-  body .schedule-metrics-v2 article {
-    min-width: 0;
-    min-height: 88px !important;
-    padding: 11px !important;
-  }
-
-  body .schedule-metrics-v2 span {
-    font-size: 8.5px !important;
-    line-height: 1.25;
-    letter-spacing: .05em;
-  }
-
-  body .schedule-metrics-v2 strong {
-    font-size: 20px !important;
-  }
-
-  body .schedule-table-v2 .schedule-name-column {
-    width: 142px !important;
-    min-width: 142px !important;
-    max-width: 142px !important;
-  }
-
-  body .schedule-table-v2 th,
-  body .schedule-table-v2 td {
-    min-width: 42px !important;
-  }
-
-  body .schedule-shift-cell {
-    width: 36px !important;
-    height: 36px !important;
-  }
-
   /* Cash actions and editor stack cleanly instead of overflowing. */
-  body .cash-toolbar-v2,
-  body .cash-quick-entry-v3 {
-    min-width: 0 !important;
-  }
-
-  body .cash-toolbar-actions {
-    width: 100%;
-    min-width: 0;
-  }
-
-  body .cash-user-select {
-    min-width: 0;
-  }
-
-  body .cash-user-select select,
-  body .cash-add-button {
-    min-height: 46px !important;
-  }
-
-  body .cash-period-grid-v2,
-  body .cash-rating-grid-v2 {
-    grid-template-columns: 1fr !important;
-  }
 
   body .cash-calendar-card-v2,
   body .cash-list-card-v2,
@@ -465,37 +378,6 @@
     padding-inline: 8px !important;
   }
 
-  body .cash-tabs-v2 > button {
-    min-width: 112px !important;
-  }
-
-  body .schedule-table-v2 .schedule-name-column {
-    width: 136px !important;
-    min-width: 136px !important;
-    max-width: 136px !important;
-  }
-
-  body .schedule-person-copy strong {
-    font-size: 10px !important;
-  }
-
-  body .schedule-person-copy small {
-    font-size: 8px !important;
-  }
-
-  body .cash-calendar-grid-v2 {
-    gap: 3px !important;
-  }
-
-  body .cash-calendar-grid-v2 button {
-    min-height: 66px !important;
-    padding: 6px 4px !important;
-  }
-
-  body .cash-calendar-dow {
-    padding-inline: 2px !important;
-  }
-
   body .login-mobile-brand-v3 {
     margin-bottom: 30px !important;
   }
@@ -546,20 +428,6 @@
   body .reserve-metrics-v2 article span,
   body .admin-metrics-v2 article span {
     font-size: 9px !important;
-  }
-
-  body .schedule-metrics-v2 article {
-    padding: 9px !important;
-  }
-
-  body .schedule-metrics-v2 span {
-    font-size: 8px !important;
-  }
-
-  body .schedule-table-v2 .schedule-name-column {
-    width: 130px !important;
-    min-width: 130px !important;
-    max-width: 130px !important;
   }
 
   body .menu-table-heading-v3,

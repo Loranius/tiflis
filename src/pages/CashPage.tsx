@@ -32,6 +32,7 @@ import { Overlay } from '../components/Overlay';
 import { CASH_SAVED_EVENT, type CashSavedDetail } from '../components/mascot/events';
 import { getKyivDateKey } from '../lib/time';
 import './cash-v3.css';
+import { dateForDay, formatDay, moveMonth, parseMonth } from '../lib/calendar';
 
 type CashTab = 'overview' | 'top';
 type DayView = 'chart' | 'calendar';
@@ -113,25 +114,6 @@ const DAY_VIEW_KEY = 'tiflis.cash.day-view';
 const RATE_PER_DAY = 200;
 const CASH_PERCENT = 0.04;
 
-function monthKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function parseMonth(value: string): Date {
-  const [yearText = '', monthText = ''] = value.split('-');
-  return new Date(Number(yearText), Number(monthText) - 1, 1);
-}
-
-function moveMonth(value: string, delta: number): string {
-  const date = parseMonth(value);
-  date.setMonth(date.getMonth() + delta);
-  return monthKey(date);
-}
-
-function dateForDay(month: string, day: number): string {
-  return `${month}-${String(day).padStart(2, '0')}`;
-}
-
 function asNumber(value: NumericValue | undefined): number {
   const parsed = Number(value || 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -145,11 +127,6 @@ function amount(value: number): string {
 
 function money(value: number): string {
   return `${amount(value)} ₴`;
-}
-
-function formatDay(value: string): string {
-  return new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })
-    .format(new Date(`${value}T12:00:00`));
 }
 
 function formatListDay(value: string): string {

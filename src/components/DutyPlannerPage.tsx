@@ -34,7 +34,8 @@ import {
   type StoredBooking,
   type StoredBookings,
 } from '../lib/dutyPlannerDrafts';
-import { addDays, formatDate, formatMoment, initials, localIso } from '../lib/operationsClient';
+import { initials, plural } from '../lib/text';
+import { addDaysToDateKey, formatKyivLongDate, formatKyivMoment, getKyivDateKey } from '../lib/time';
 import './duty-planner.css';
 
 interface DutyPlannerPageProps {
@@ -61,11 +62,11 @@ function tuesdayForWeek(value: string): string {
   const date = new Date(`${value}T12:00:00`);
   const day = date.getDay();
   date.setDate(date.getDate() + (2 - day));
-  return localIso(date);
+  return getKyivDateKey(date);
 }
 
 function initialDate(type: DutyPlanType): string {
-  const today = localIso();
+  const today = getKyivDateKey();
   return type === 'handover' ? tuesdayForWeek(today) : today;
 }
 
@@ -96,7 +97,7 @@ function tuesdaysForMonth(value: string): string[] {
   const date = new Date(year, month, 1, 12);
   while (date.getDay() !== 2) date.setDate(date.getDate() + 1);
   while (date.getMonth() === month) {
-    result.push(localIso(date));
+    result.push(getKyivDateKey(date));
     date.setDate(date.getDate() + 7);
   }
   return result;
@@ -162,14 +163,6 @@ function bookingsFromServer(rows: ZoneBooking[] | undefined): StoredBookings {
     };
   });
   return result;
-}
-
-function plural(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
 }
 
 /** «6 дорослих» / «6 дорослих · 2 дитини»: zero children are not mentioned. */
@@ -714,15 +707,15 @@ export function DutyPlannerPage({ planType }: DutyPlannerPageProps) {
     <div className="duty-planner-page-v1">
       <section className="duty-planner-toolbar-v1">
         <div className="duty-planner-date-v1">
-          <button type="button" onClick={() => requestDate(addDays(date, -dateStep))} aria-label="Попередня дата"><ChevronLeft size={18} /></button>
+          <button type="button" onClick={() => requestDate(addDaysToDateKey(date, -dateStep))} aria-label="Попередня дата"><ChevronLeft size={18} /></button>
           {planType === 'handover' ? (
             <button type="button" className="duty-planner-tuesday-trigger-v2" onClick={() => { setCalendarMonth(monthKey(date)); setCalendarOpen(true); }}>
-              <span>Вівторок</span><strong>{formatDate(date, true)}</strong><CalendarDays size={18} />
+              <span>Вівторок</span><strong>{formatKyivLongDate(date, true)}</strong><CalendarDays size={18} />
             </button>
           ) : (
             <label><span>Дата</span><input type="date" value={date} onChange={(event) => requestDate(event.target.value)} /></label>
           )}
-          <button type="button" onClick={() => requestDate(addDays(date, dateStep))} aria-label="Наступна дата"><ChevronRight size={18} /></button>
+          <button type="button" onClick={() => requestDate(addDaysToDateKey(date, dateStep))} aria-label="Наступна дата"><ChevronRight size={18} /></button>
           <button type="button" className="is-accent" onClick={() => requestDate(initialDate(planType))}>{todayButtonLabel}</button>
         </div>
 
@@ -744,7 +737,7 @@ export function DutyPlannerPage({ planType }: DutyPlannerPageProps) {
         <div className="duty-planner-layout-v1">
           <main className="duty-planner-main-v1">
             <section className="duty-planner-card-v1">
-              <header className="duty-planner-card-heading-v1"><div><span className="eyebrow">{formatDate(date, true)}</span><h3>Таблиця обов’язків</h3></div><div className="duty-planner-count-v1"><strong>{assignedDutyCount}</strong><span>призначено</span></div></header>
+              <header className="duty-planner-card-heading-v1"><div><span className="eyebrow">{formatKyivLongDate(date, true)}</span><h3>Таблиця обов’язків</h3></div><div className="duty-planner-count-v1"><strong>{assignedDutyCount}</strong><span>призначено</span></div></header>
               <div className="duty-planner-table-wrap-v1">
                 <table className="duty-planner-table-v1">
                   <thead><tr><th>Обов’язок</th><th>Відповідальний офіціант</th></tr></thead>
@@ -895,7 +888,7 @@ export function DutyPlannerPage({ planType }: DutyPlannerPageProps) {
               <header><div><span className="eyebrow">Графік дня</span><h3>Працюють · {data.workingWaiters.length}</h3></div><UsersRound size={21} /></header>
               <div>{data.workingWaiters.map((worker) => <article key={worker.id}><span className="duty-planner-avatar-v1">{worker.avatar ? <img src={worker.avatar} alt="" loading="lazy" /> : initials(worker.name)}</span><div><strong>{worker.name}</strong><small>{worker.telegramLinked ? 'Telegram підключено' : 'Без Telegram'}</small></div><b>{worker.shift}</b></article>)}{!data.workingWaiters.length ? <div className="duty-planner-no-team-v1"><CalendarDays size={25} /><strong>Офіціантів у графіку немає</strong><span>Для цієї дати неможливо створити призначення, доки не заповнено графік.</span></div> : null}</div>
             </section>
-            <section className="duty-planner-publication-v1"><span className="eyebrow">Статус розсилки</span>{data.publication ? <><h3>Опубліковано</h3><p>{formatMoment(data.publication.published_at)} · {data.publication.published_by || 'Адміністратор'}</p><div><span>Отримали</span><strong>{data.publication.telegram_sent}</strong></div><div><span>Без Telegram</span><strong>{data.publication.telegram_skipped}</strong></div></> : <><h3>Ще не надіслано</h3><p>На головній сторінці працівників цей розподіл не показується до Telegram-публікації.</p></>}</section>
+            <section className="duty-planner-publication-v1"><span className="eyebrow">Статус розсилки</span>{data.publication ? <><h3>Опубліковано</h3><p>{formatKyivMoment(data.publication.published_at)} · {data.publication.published_by || 'Адміністратор'}</p><div><span>Отримали</span><strong>{data.publication.telegram_sent}</strong></div><div><span>Без Telegram</span><strong>{data.publication.telegram_skipped}</strong></div></> : <><h3>Ще не надіслано</h3><p>На головній сторінці працівників цей розподіл не показується до Telegram-публікації.</p></>}</section>
           </aside>
         </div>
       ) : null}

@@ -38,16 +38,6 @@ export function getKyivDateKey(date = new Date()): string {
   return `${datePart(parts, 'year')}-${datePart(parts, 'month')}-${datePart(parts, 'day')}`;
 }
 
-const kyivHourFormatter = new Intl.DateTimeFormat('en-US', {
-  timeZone: KYIV_TIME_ZONE,
-  hour: '2-digit',
-  hourCycle: 'h23',
-});
-
-export function getKyivHour(date = new Date()): number {
-  return Number(kyivHourFormatter.format(date));
-}
-
 export function addDaysToDateKey(value: string, amount: number): string {
   const { year, month, day } = parseDateKey(value);
   const result = new Date(Date.UTC(year, month - 1, day + amount, 12));
@@ -71,6 +61,30 @@ export function formatKyivDateKey(
     ...options,
     timeZone: KYIV_TIME_ZONE,
   }).format(dateKeyToStableDate(value));
+}
+
+/** «вівторок, 9 грудня» (з роком — «… 2026 р.») за київським часом. */
+export function formatKyivLongDate(value: string, withYear = false): string {
+  return formatKyivDateKey(value, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(withYear ? { year: 'numeric' as const } : {}),
+  });
+}
+
+/** Момент часу коротко: «9 груд., 14:05» за київським часом; «—» для порожнього чи хибного. */
+export function formatKyivMoment(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('uk-UA', {
+    timeZone: KYIV_TIME_ZONE,
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
 }
 
 export function isKyivWeekday(value: string, weekday: number): boolean {

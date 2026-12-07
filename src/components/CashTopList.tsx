@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
 import { m } from 'motion/react';
 import { SegThumb, spring } from '../lib/motion';
+import { initials } from '../lib/text';
 
 export type CashTopPeriod = 'first' | 'second' | 'month' | 'year';
 
@@ -56,15 +57,6 @@ function displayName(row: CashTopRow): string {
   return name || `Працівник #${row.rank}`;
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || '—';
-}
-
 function roleLabel(row: CashTopRow): string {
   return [row.role, row.role2]
     .filter((role): role is string => typeof role === 'string' && Boolean(role.trim()))
@@ -94,7 +86,7 @@ function Avatar({ row }: { row: CashTopRow }) {
   const name = displayName(row);
   return (
     <span className="cv3-avatar" aria-hidden="true">
-      <span>{initials(name)}</span>
+      <span>{initials(name) || '—'}</span>
       {row.avatar ? (
         <img src={row.avatar} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
       ) : null}
