@@ -1,5 +1,5 @@
-// Generated from verified build 7856bdce5019273c33b9714b44d4125fc440fcd8. Do not edit manually.
-const styles=["assets/index-3hu8NDFL.css"];
+// Generated from verified build 9a7c2e960ed9a50786d7c7192f0ae928b59288d6. Do not edit manually.
+const styles=["assets/index-D1VGdACd.css"];
 for(const asset of styles){const href=new URL(asset,import.meta.url).href;if(!document.querySelector('link[data-tiflis-stable="'+href+'"]')){const link=document.createElement('link');link.rel='stylesheet';link.href=href;link.dataset.tiflisStable=href;document.head.append(link);}}
-window.__TIFLIS_STABLE_RUNTIME__="7856bdce5019273c33b9714b44d4125fc440fcd8";
-import(new URL("assets/index-B3i29Tsa.js",import.meta.url).href).catch((error)=>{console.error('[Tiflis] Stable runtime failed',error);const recovery=document.getElementById('boot-recovery');if(recovery){recovery.dataset.state='error';const title=recovery.querySelector('strong');const message=recovery.querySelector('.boot-message');if(title)title.textContent='Стабільна версія не завантажилась';if(message)message.textContent='Оновіть сторінку. Якщо проблема повториться, повідомте адміністратора.';}throw error;});
+window.__TIFLIS_STABLE_RUNTIME__="9a7c2e960ed9a50786d7c7192f0ae928b59288d6";
+import(new URL("assets/index-BMXwYMee.js",import.meta.url).href).catch((error)=>{console.error('[Tiflis] Stable runtime failed',error);const recovery=document.getElementById('boot-recovery');if(recovery){recovery.dataset.state='error';const title=recovery.querySelector('strong');const message=recovery.querySelector('.boot-message');if(title)title.textContent='Стабільна версія не завантажилась';if(message)message.textContent='Оновіть сторінку. Якщо проблема повториться, повідомте адміністратора.';}throw error;});
