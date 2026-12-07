@@ -796,6 +796,12 @@ Charcoal surface, 1px strong-hairline border, 22px radius, max width 480px, over
 
 **The Open Dialog Rule.** While a dialog is open, the page behind it is inert, so anything that happens because of the dialog reports inside it: form problems below the fields in coral text, failed actions (archive, password reset, save, delete) in a coral-wash note in the sheet, never in a page alert the user cannot reach.
 
+### Access Screen (вхід, реєстрація, відновлення)
+One left-aligned 400px Golos column on the night ground, top-aligned (9vh from the top, never vertically centred, so an error or a new field does not move the form): the gold wordmark (116px, 140px at ≥981px), the Увійти / Реєстрація segmented control (hidden in recovery, where a gold «Назад до входу» link takes its place), a 26px/700 title (30px on desktop) over a 15px text-2 line, then 48px brand-charcoal fields with 13px text-2 labels, the gold «Забули пароль?» link right-aligned, and one full-width gold primary. Errors are coral text on coral wash; a sent request is a brand-charcoal note with a gold check (never green). The privacy line closes the column as a 12.5px text-3 caption with a shield. No showcase panel, eyebrows, Prata or the old თ mark. Styles: `src/pages/auth-v3.css`.
+
+### «Ще» Sheet
+The phone shell's bottom sheet (`src/more-sheet.css`): charcoal surface, strong-hairline edge, 22px top corners, the scrim of every dialog, grab strip. A 19px/700 «Ще» title with a 40px round close on brand charcoal; the signed-in person on a brand-charcoal block (44px round avatar, 16px/600 name over a 13px text-2 role); then one grouped list (hairline-bordered, 14px radius, 52px rows, 15px/500 labels, text-2 icons, text-3 chevrons, hairlines inset past the icon). The current section's row is the gold wash with a gold icon. The mascot toggle is a one-row group with an eye icon, and «Вийти з порталу» is the danger button (coral outline and label).
+
 ### Department Chips
 A horizontal, scroll-without-scrollbar row of 36px chips (10px radius, 6px gap) on brand charcoal, 14px/500 in text-2 with a text-3 head count. The active chip steps up to raised charcoal with text colour at 600 and no shadow. Semantically a tablist.
 

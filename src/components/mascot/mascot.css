@@ -139,22 +139,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-/* «Ще» sheet row and the desktop sidebar button that bring him back. */
-.mobile-more-mascot {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  margin-bottom: 8px;
-  border: 1px solid var(--t-line-strong);
-  border-radius: 15px;
-  background: var(--t-surface-2);
-  color: var(--t-text);
-  font: 600 15px var(--t-font);
-  cursor: pointer;
-}
 .mk-restore span { font-size: 17px; line-height: 1; }
 
 /* Dragging: he hangs by the knot; the swing rotates about it (set per frame in JS). */

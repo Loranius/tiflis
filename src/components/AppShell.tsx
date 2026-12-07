@@ -4,6 +4,8 @@ import {
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
+  Eye,
+  EyeOff,
   GraduationCap,
   Home,
   LogOut,
@@ -472,7 +474,7 @@ export const AppShell = memo(function AppShell() {
               </div>
             </div>
 
-            <nav className="mobile-more-links" aria-label="Додаткові розділи порталу">
+            <nav className="mobile-more-links mobile-more-group" aria-label="Додаткові розділи порталу">
               {mobileSecondary.map((key) => {
                 const Icon = icons[key];
                 return (
@@ -490,10 +492,12 @@ export const AppShell = memo(function AppShell() {
               })}
             </nav>
 
-            <button className="mobile-more-mascot" type="button" onClick={() => setMascotHidden(!mascotHidden)}>
-              <span aria-hidden="true">🥟</span>
-              {mascotHidden ? 'Показати хінкалика' : 'Сховати хінкалика'}
-            </button>
+            <div className="mobile-more-group">
+              <button className="mobile-more-link" type="button" onClick={() => setMascotHidden(!mascotHidden)}>
+                {mascotHidden ? <Eye size={20} strokeWidth={1.9} /> : <EyeOff size={20} strokeWidth={1.9} />}
+                <span>{mascotHidden ? 'Показати хінкалика' : 'Сховати хінкалика'}</span>
+              </button>
+            </div>
 
             <button className="mobile-more-logout" type="button" onClick={() => void logout()}>
               <LogOut size={18} />

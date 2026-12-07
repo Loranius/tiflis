@@ -23,6 +23,7 @@ import './theme/tiflis-theme.css';
 // Must stay last: module styles define their own scroll/touch behaviour.
 import './route-transitions.css';
 import './motion.css';
+import './more-sheet.css';
 import { MotionRoot } from './lib/motion';
 import { isPortalWorker } from './lib/portalWorker';
 
