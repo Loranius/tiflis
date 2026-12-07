@@ -46,6 +46,7 @@ function normalizeRole(role: string | null | undefined): StaffRole {
     'bar',
     'hostess',
     'runner',
+    'trainee',
     'staff',
   ];
   return known.includes(normalized as StaffRole) ? (normalized as StaffRole) : 'staff';

@@ -7,6 +7,7 @@ export type StaffRole =
   | 'bar'
   | 'hostess'
   | 'runner'
+  | 'trainee'
   | 'staff';
 
 export interface StaffUser {

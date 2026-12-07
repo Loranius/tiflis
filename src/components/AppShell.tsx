@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { MascotLayer, setMascotHidden, useMascotHidden } from './mascot/MascotLayer';
+import { MascotTour } from './mascot/MascotTour';
 import {
   memo,
   useEffect,
@@ -27,7 +28,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { AnimatePresence, m, useReducedMotion, type PanInfo } from 'motion/react';
 import { playDialogEnter, spring, useFirstTime } from '../lib/motion';
 import { useAuth } from '../auth/AuthProvider';
-import { accessiblePages, pages, type PageKey } from '../lib/acl';
+import { accessiblePages, isTrainee, pages, type PageKey } from '../lib/acl';
 import { prefetchPage, preloadPage } from '../lib/pageLoaders';
 import tiflisLogo from '../assets/brand/tiflis-wordmark-gold.png';
 
@@ -53,6 +54,7 @@ const roleNames: Record<string, string> = {
   bar: 'Бар',
   hostess: 'Хостес',
   runner: 'Ранер',
+  trainee: 'Стажер',
   staff: 'Працівник',
 };
 
@@ -497,7 +499,8 @@ export const AppShell = memo(function AppShell() {
       ) : null}
       </AnimatePresence>
 
-      <MascotLayer />
+      <MascotLayer tourOffered={isTrainee(user)} />
+      <MascotTour />
     </div>
   );
 });

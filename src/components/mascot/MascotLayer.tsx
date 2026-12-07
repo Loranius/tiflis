@@ -5,6 +5,7 @@ import { ACT_MS, moodForBeat, nextActDelay, pickAct, planStroll, reactionFor, ST
 import { dozeLine, dropLine, pickupLine, tapLine, type Line, type Mood } from './lines';
 import { clampPosition, isAtRest, isGliding, releaseVelocity, stepGlide, stepPendulum, type Glide, type Pendulum } from './physics';
 import { useMascotReactions } from './reactions';
+import { startTour } from './MascotTour';
 import './mascot.css';
 
 /* ─── Speaking from anywhere ─── */
@@ -112,6 +113,7 @@ const FIELD = 'input, textarea, select, [contenteditable="true"]';
  */
 function shouldStepAway(): boolean {
   if (document.body.hasAttribute('data-dialog-open')) return true;
+  if (document.body.hasAttribute('data-tour-open')) return true; // he is busy guiding (MascotTour)
   if (document.querySelector('.sv3-brush')) return true;
   const active = document.activeElement;
   return Boolean(active && active instanceof HTMLElement && active.matches(FIELD));
@@ -126,7 +128,7 @@ function shouldStepAway(): boolean {
  * down. A long press (or Shift+Enter) opens his menu: put back, hide.
  * Under «reduce motion» he stands still, moves without swinging, and talks.
  */
-export function MascotLayer() {
+export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) {
   const hidden = useMascotHidden();
   const reduce = useReducedMotion() ?? false;
   const [position, setPosition] = useState<Position | null>(readPosition);
@@ -202,7 +204,7 @@ export function MascotLayer() {
       raf = window.requestAnimationFrame(() => setAway(shouldStepAway()));
     };
     const observer = new MutationObserver(check);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-dialog-open'] });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-dialog-open', 'data-tour-open'] });
     document.addEventListener('focusin', check);
     document.addEventListener('focusout', check);
     window.visualViewport?.addEventListener('resize', check);
@@ -594,6 +596,11 @@ export function MascotLayer() {
             {position ? (
               <button type="button" role="menuitem" onClick={() => { setPosition(null); savePosition(null); setX(0); closeMenu(); }}>
                 Повернути на місце
+              </button>
+            ) : null}
+            {tourOffered ? (
+              <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); startTour(); }}>
+                Екскурсія ще раз
               </button>
             ) : null}
             <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMascotHidden(true); }}>

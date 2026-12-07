@@ -41,7 +41,8 @@ export const pages: Record<PageKey, PageAccess> = {
     path: '/menu',
     title: 'Меню ресторану',
     shortTitle: 'Меню',
-    roles: ['sysadmin', 'admin', 'chef', 'cook', 'waiter', 'bar', 'hostess'],
+    // Стажер вчить меню з першого дня (власник, грудень 2026).
+    roles: ['sysadmin', 'admin', 'chef', 'cook', 'waiter', 'bar', 'hostess', 'trainee'],
   },
   reserve: {
     path: '/reserve',
@@ -98,6 +99,11 @@ export function canAccessPage(user: StaffUser, key: PageKey): boolean {
 export function canPerform(user: StaffUser, action: ActionKey): boolean {
   if (user.role === 'sysadmin') return true;
   return userRoles(user).some((role) => actions[action].includes(role));
+}
+
+/** A trainee (main or second role): gets the guided tour on first visit. */
+export function isTrainee(user: StaffUser): boolean {
+  return userRoles(user).includes('trainee');
 }
 
 export function accessiblePages(user: StaffUser): PageKey[] {

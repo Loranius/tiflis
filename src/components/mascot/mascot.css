@@ -286,3 +286,74 @@
   25% { opacity: 1; }
   100% { opacity: 0; transform: translateY(-9px) scale(1.1); }
 }
+
+/* ─── Екскурсія для стажера (MascotTour.tsx) ───
+ * Підсвітка — «дірка» в затемненні (великий box-shadow), картка з Хінкаликом
+ * стоїть на протилежному від підсвітки боці екрана.
+ */
+.mt-tour { position: fixed; inset: 0; z-index: 1500; }
+.mt-block { position: fixed; inset: 0; }
+.mt-dim { position: fixed; inset: 0; background: rgba(8, 8, 7, 0.68); animation: mt-fade 200ms var(--t-ease-out); }
+.mt-spot {
+  position: fixed;
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px var(--t-gold), 0 0 0 9999px rgba(8, 8, 7, 0.68);
+  transition: top 260ms var(--t-ease-out), left 260ms var(--t-ease-out), width 260ms var(--t-ease-out), height 260ms var(--t-ease-out);
+  pointer-events: none;
+}
+.mt-card {
+  position: fixed;
+  left: 50%;
+  width: min(420px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  padding: 16px 16px 14px;
+  border: 1px solid rgba(209, 180, 107, 0.4);
+  border-radius: var(--t-radius-l);
+  background: var(--t-surface);
+  color: var(--t-text);
+  font-family: var(--t-font);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+  animation: mt-rise 240ms var(--t-ease-out);
+}
+.mt-card.is-top { top: calc(12px + env(safe-area-inset-top)); }
+.mt-card.is-bottom { bottom: calc(96px + env(safe-area-inset-bottom)); }
+.mt-card.is-center { top: 50%; transform: translate(-50%, -50%); animation-name: mt-fade; }
+.mt-card.is-waiting { opacity: 0.6; }
+@media (min-width: 981px) { .mt-card.is-bottom { bottom: 28px; } }
+
+.mt-close {
+  position: absolute; top: 8px; right: 8px;
+  display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; border-radius: 10px; background: none; color: var(--t-text); opacity: 0.6; cursor: pointer;
+}
+.mt-close:hover, .mt-close:focus-visible { opacity: 1; background: var(--t-line); }
+.mt-head { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; padding-right: 28px; }
+.mt-face { display: grid; place-items: center; width: 64px; height: 68px; }
+.mt-face .mk { width: 64px; height: 68px; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
+.mt-copy h2 { margin: 2px 0 6px; font-size: 17px; font-weight: 650; line-height: 1.3; color: var(--t-gold); }
+.mt-copy p { margin: 0; font-size: 15px; line-height: 1.5; }
+
+.mt-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.mt-count { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.mt-count i { width: 6px; height: 6px; border-radius: 3px; background: var(--t-line-strong); transition: width 200ms var(--t-ease-out); }
+.mt-count i.is-past { background: rgba(209, 180, 107, 0.45); }
+.mt-count i.is-on { width: 16px; background: var(--t-gold); }
+.mt-back, .mt-skip, .mt-next {
+  min-height: 44px; border-radius: 12px; font: 600 15px/1 var(--t-font); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.mt-back { width: 44px; border: 1px solid var(--t-line-strong); background: none; color: var(--t-text); }
+.mt-skip { padding: 0 12px; border: 0; background: none; color: var(--t-text); opacity: 0.7; }
+.mt-next { padding: 0 16px 0 18px; border: 0; background: var(--t-gold); color: var(--t-on-gold); }
+.mt-next:active { background: var(--t-gold-press); }
+.mt-next:disabled { opacity: 0.5; cursor: default; }
+.mt-back:focus-visible, .mt-skip:focus-visible, .mt-next:focus-visible { outline: 2px solid var(--t-gold); outline-offset: 2px; }
+
+@keyframes mt-fade { from { opacity: 0; } }
+@keyframes mt-rise { from { opacity: 0; transform: translate(-50%, 8px); } to { transform: translate(-50%, 0); } }
+.mt-tour.is-still .mt-spot { transition: none; }
+.mt-tour.is-still .mt-card, .mt-tour.is-still .mt-dim { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mt-spot { transition: none; }
+  .mt-card, .mt-dim { animation: none; }
+}
