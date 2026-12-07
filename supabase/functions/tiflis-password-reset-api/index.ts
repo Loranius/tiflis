@@ -92,28 +92,14 @@ async function consumeRate(
   limit: number,
 ): Promise<{ allowed: boolean; keyHash: string }> {
   const keyHash = await rateKey(req, action, login || "empty");
-  const now = new Date();
-  const { data, error } = await admin
-    .from("auth_migration_attempts")
-    .select("attempts,window_started,locked_until")
-    .eq("key_hash", keyHash)
-    .maybeSingle();
-  if (error) throw error;
-  if (data?.locked_until && new Date(data.locked_until).getTime() > now.getTime()) {
-    return { allowed: false, keyHash };
-  }
-
-  const expired = !data || now.getTime() - new Date(data.window_started).getTime() > WINDOW_MS;
-  const attempts = expired ? 1 : Number(data.attempts || 0) + 1;
-  const { error: upsertError } = await admin.from("auth_migration_attempts").upsert({
-    key_hash: keyHash,
-    attempts,
-    window_started: expired ? now.toISOString() : data.window_started,
-    locked_until: attempts > limit ? new Date(now.getTime() + WINDOW_MS).toISOString() : null,
-    updated_at: now.toISOString(),
+  // Check and increment in one statement, so parallel requests cannot all pass.
+  const { data, error } = await admin.rpc("tiflis_consume_rate", {
+    p_key: keyHash,
+    p_limit: limit,
+    p_window_seconds: WINDOW_MS / 1000,
   });
-  if (upsertError) throw upsertError;
-  return { allowed: attempts <= limit, keyHash };
+  if (error) throw error;
+  return { allowed: data === true, keyHash };
 }
 
 function resetCode(): string {
@@ -371,14 +357,17 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (requestError) throw requestError;
 
+    if (!request) return json(req, { ok: false, error: "Код недійсний або прострочений." }, 400);
+
+    // Take one of the code's five tries before comparing it: the count is
+    // atomic, so parallel guesses cannot all be compared against one try.
+    const { data: claimed, error: claimError } = await admin.rpc("tiflis_claim_reset_attempt", {
+      p_id: request.id,
+      p_max: 5,
+    });
+    if (claimError) throw claimError;
     const suppliedHash = await codeHash(String(user.id), code);
-    if (!request || Number(request.attempts || 0) >= 5 || !timingSafeEqual(String(request.token_hash), suppliedHash)) {
-      if (request?.id) {
-        await admin
-          .from("password_reset_requests")
-          .update({ attempts: Math.min(10, Number(request.attempts || 0) + 1) })
-          .eq("id", request.id);
-      }
+    if (claimed !== true || !timingSafeEqual(String(request.token_hash), suppliedHash)) {
       return json(req, { ok: false, error: "Код недійсний або прострочений." }, 400);
     }
 

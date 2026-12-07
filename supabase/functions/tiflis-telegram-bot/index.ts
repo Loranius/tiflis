@@ -634,7 +634,13 @@ function ownsUpdate(update: Update): boolean {
 
 async function forwardToLegacy(raw: string) {
   try {
-    const response = await fetch(LEGACY_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: raw });
+    // quick-responder accepts updates only with the webhook secret (it can no
+    // longer tell a real Telegram update from a forged one otherwise).
+    const response = await fetch(LEGACY_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Telegram-Bot-Api-Secret-Token": await webhookSecret() },
+      body: raw,
+    });
     if (!response.ok) console.error("legacy webhook answered", response.status);
   } catch (error) {
     console.error("legacy webhook unreachable", error);
@@ -643,7 +649,7 @@ async function forwardToLegacy(raw: string) {
 
 /** Hands the webhook back to the older function (rollback). */
 async function restoreLegacy() {
-  const hook = await tg("setWebhook", { url: LEGACY_WEBHOOK_URL, drop_pending_updates: false });
+  const hook = await tg("setWebhook", { url: LEGACY_WEBHOOK_URL, secret_token: await webhookSecret(), drop_pending_updates: false });
   const after = await tg("getWebhookInfo");
   return { ok: Boolean(hook.ok), hook, webhook: after.result };
 }

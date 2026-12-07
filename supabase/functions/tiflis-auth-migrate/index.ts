@@ -39,17 +39,6 @@ async function sha256(value: string): Promise<string> {
     .join("");
 }
 
-function timingSafeEqual(left: string, right: string): boolean {
-  const a = new TextEncoder().encode(left);
-  const b = new TextEncoder().encode(right);
-  let difference = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let index = 0; index < length; index += 1) {
-    difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
-  }
-  return difference === 0;
-}
-
 async function rateKey(req: Request, login: string): Promise<string> {
   const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown")
     .split(",")[0]
@@ -57,45 +46,26 @@ async function rateKey(req: Request, login: string): Promise<string> {
   return sha256(`${ip}|${login.normalize("NFKC").toLocaleLowerCase("uk-UA")}`);
 }
 
+/* Counts every attempt before the password is checked, in one statement
+   (tiflis_consume_rate), so parallel requests cannot all slip under the limit.
+   A successful sign-in deletes the key, so only failures add up in practice. */
 async function blocked(keyHash: string): Promise<boolean> {
-  const { data } = await admin
-    .from("auth_migration_attempts")
-    .select("attempts,window_started,locked_until")
-    .eq("key_hash", keyHash)
-    .maybeSingle();
-
-  if (!data) return false;
-  const now = Date.now();
-  if (data.locked_until && new Date(data.locked_until).getTime() > now) return true;
-  if (now - new Date(data.window_started).getTime() > WINDOW_MS) {
-    await admin.from("auth_migration_attempts").upsert({
-      key_hash: keyHash,
-      attempts: 0,
-      window_started: new Date().toISOString(),
-      locked_until: null,
-      updated_at: new Date().toISOString(),
-    });
-  }
-  return false;
+  const { data, error } = await admin.rpc("tiflis_consume_rate", {
+    p_key: keyHash,
+    p_limit: MAX_ATTEMPTS,
+    p_window_seconds: WINDOW_MS / 1000,
+  });
+  if (error) throw error;
+  return data !== true;
 }
 
-async function registerFailure(keyHash: string): Promise<void> {
-  const now = new Date();
-  const { data } = await admin
-    .from("auth_migration_attempts")
-    .select("attempts,window_started")
-    .eq("key_hash", keyHash)
-    .maybeSingle();
-
-  const expired = !data || Date.now() - new Date(data.window_started).getTime() > WINDOW_MS;
-  const attempts = expired ? 1 : Number(data.attempts || 0) + 1;
-  await admin.from("auth_migration_attempts").upsert({
-    key_hash: keyHash,
-    attempts,
-    window_started: expired ? now.toISOString() : data.window_started,
-    locked_until: attempts >= MAX_ATTEMPTS ? new Date(Date.now() + WINDOW_MS).toISOString() : null,
-    updated_at: now.toISOString(),
+async function legacyPasswordMatches(legacyId: string, password: string): Promise<boolean> {
+  const { data, error } = await admin.rpc("tiflis_check_legacy_password", {
+    p_user_id: legacyId,
+    p_password: password,
   });
+  if (error) throw error;
+  return data === true;
 }
 
 async function safeLegacyUser(legacyId: string) {
@@ -193,7 +163,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: legacy } = await admin
       .from("users")
-      .select("id,login,password,credential_source,role,role2,display_name,fired,can_notify")
+      .select("id,login,credential_source,role,role2,display_name,fired,can_notify")
       .eq("login", login)
       .limit(1)
       .maybeSingle();
@@ -216,13 +186,11 @@ Deno.serve(async (req: Request) => {
           }
         }
       }
-      await registerFailure(keyHash);
       await sleep(450);
       return json({ ok: false, error: "Невірний логін або пароль" }, 401);
     }
 
     if (legacy.fired === true) {
-      await registerFailure(keyHash);
       await sleep(450);
       return json({ ok: false, error: "Невірний логін або пароль" }, 401);
     }
@@ -232,7 +200,6 @@ Deno.serve(async (req: Request) => {
     if (existingEmail) {
       const response = await sessionResponse(existingEmail, password, legacyId);
       if (!response) {
-        await registerFailure(keyHash);
         await sleep(450);
         return json({ ok: false, error: "Невірний логін або пароль" }, 401);
       }
@@ -241,11 +208,10 @@ Deno.serve(async (req: Request) => {
       return json(response);
     }
 
+    // Checked in the database: the stored value is a bcrypt hash and never leaves it.
     const validLegacy = legacy.credential_source !== "auth" &&
-      typeof legacy.password === "string" &&
-      timingSafeEqual(password, legacy.password);
+      await legacyPasswordMatches(legacyId, password);
     if (!validLegacy) {
-      await registerFailure(keyHash);
       await sleep(450);
       return json({ ok: false, error: "Невірний логін або пароль" }, 401);
     }

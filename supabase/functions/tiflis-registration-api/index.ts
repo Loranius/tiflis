@@ -7,10 +7,10 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const ALLOWED_ORIGINS = new Set((Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((value) => value.trim()).filter(Boolean));
 const WINDOW_MS = 15 * 60 * 1000;
-const RESET_TTL_MS = 10 * 60 * 1000;
 const ADMIN_ROLES = new Set(["admin", "sysadmin"]);
 const STAFF_ROLES = new Set(["admin", "chef", "cook", "waiter", "bar", "barman", "hostess", "runner", "sommelier", "trainee", "staff"]);
-const ACTIONS = new Set(["register", "reset_request", "reset_confirm", "admin_bootstrap", "admin_decide"]);
+// Password reset lives in tiflis-password-reset-api only (the portal calls that one).
+const ACTIONS = new Set(["register", "admin_bootstrap", "admin_decide"]);
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -68,15 +68,6 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function timingSafeEqual(left: string, right: string): boolean {
-  const a = new TextEncoder().encode(left);
-  const b = new TextEncoder().encode(right);
-  let difference = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let index = 0; index < length; index += 1) difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
-  return difference === 0;
-}
-
 async function rateKey(req: Request, action: string, login: string): Promise<string> {
   const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
   return sha256(`${ip}|${action}|${login.toLocaleLowerCase("uk-UA")}`);
@@ -84,19 +75,14 @@ async function rateKey(req: Request, action: string, login: string): Promise<str
 
 async function consumeRate(req: Request, action: string, login: string, limit: number): Promise<boolean> {
   const keyHash = await rateKey(req, action, login || "empty");
-  const now = new Date();
-  const { data } = await admin.from("auth_migration_attempts").select("attempts,window_started,locked_until").eq("key_hash", keyHash).maybeSingle();
-  if (data?.locked_until && new Date(data.locked_until).getTime() > now.getTime()) return false;
-  const expired = !data || now.getTime() - new Date(data.window_started).getTime() > WINDOW_MS;
-  const attempts = expired ? 1 : Number(data.attempts || 0) + 1;
-  await admin.from("auth_migration_attempts").upsert({
-    key_hash: keyHash,
-    attempts,
-    window_started: expired ? now.toISOString() : data.window_started,
-    locked_until: attempts > limit ? new Date(now.getTime() + WINDOW_MS).toISOString() : null,
-    updated_at: now.toISOString(),
+  // Check and increment in one statement, so parallel requests cannot all pass.
+  const { data, error } = await admin.rpc("tiflis_consume_rate", {
+    p_key: keyHash,
+    p_limit: limit,
+    p_window_seconds: WINDOW_MS / 1000,
   });
-  return attempts <= limit;
+  if (error) throw error;
+  return data === true;
 }
 
 async function internalEmail(seed: string): Promise<string> {
@@ -106,15 +92,6 @@ async function internalEmail(seed: string): Promise<string> {
 
 function legacyId(): string {
   return `u_${Date.now()}_${crypto.randomUUID().replaceAll("-", "").slice(0, 8)}`;
-}
-
-function resetCode(): string {
-  const bytes = crypto.getRandomValues(new Uint32Array(1));
-  return String((bytes[0] ?? 0) % 1_000_000).padStart(6, "0");
-}
-
-async function codeHash(legacyUserId: string, code: string): Promise<string> {
-  return sha256(`${SERVICE_ROLE_KEY}|${legacyUserId}|${code}`);
 }
 
 async function sendTelegram(destination: unknown, text: string): Promise<boolean> {
@@ -215,65 +192,6 @@ Deno.serve(async (req: Request) => {
 
       await notifyAdmins(login);
       return json(req, { ok: true, status: "pending", message: "Заявку надіслано адміністратору. Після підтвердження можна буде увійти з цим логіном і паролем." }, 201);
-    }
-
-    if (action === "reset_request") {
-      const login = cleanLogin(body.login);
-      if (!validLogin(login)) return json(req, { ok: true, message: "Якщо акаунт і Telegram прив’язані, код уже надіслано." });
-      if (!await consumeRate(req, action, login, 4)) return json(req, { ok: false, error: "Забагато запитів. Повторіть через 15 хвилин." }, 429);
-
-      const { data: user } = await admin.from("users").select("id,login,display_name,tg_id,chat_id,fired").eq("login", login).limit(1).maybeSingle();
-      if (!user || user.fired === true || !(user.chat_id || user.tg_id)) return json(req, { ok: true, message: "Якщо акаунт і Telegram прив’язані, код уже надіслано." });
-      const { data: profile } = await admin.from("staff_profiles").select("user_id").eq("legacy_user_id", user.id).maybeSingle();
-      if (!profile?.user_id) return json(req, { ok: true, message: "Якщо акаунт і Telegram прив’язані, код уже надіслано." });
-
-      const code = resetCode();
-      const hash = await codeHash(String(user.id), code);
-      await admin.from("password_reset_requests").delete().eq("legacy_user_id", user.id).is("consumed_at", null);
-      const { error: insertError } = await admin.from("password_reset_requests").insert({
-        legacy_user_id: user.id,
-        token_hash: hash,
-        expires_at: new Date(Date.now() + RESET_TTL_MS).toISOString(),
-      });
-      if (insertError) throw insertError;
-
-      const sent = await sendTelegram(user.chat_id || user.tg_id, [
-        "🔐 <b>Відновлення доступу до порталу Тифліс</b>",
-        `Ваш логін: <code>${String(user.login).replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</code>`,
-        `Одноразовий код: <code>${code}</code>`,
-        "Код діє 10 хвилин. Нікому його не передавайте.",
-      ].join("\n"));
-      if (!sent) throw new Error("Telegram delivery failed");
-      return json(req, { ok: true, message: "Код і нагадування логіна надіслано у ваш Telegram." });
-    }
-
-    if (action === "reset_confirm") {
-      const login = cleanLogin(body.login);
-      const code = cleanText(body.code, 12);
-      const password = String(body.password || "");
-      const confirmation = String(body.password_confirm || "");
-      if (!validLogin(login) || !/^\d{6}$/.test(code) || !validPassword(password) || password !== confirmation) {
-        return json(req, { ok: false, error: "Перевірте код і новий пароль." }, 400);
-      }
-      if (!await consumeRate(req, action, login, 8)) return json(req, { ok: false, error: "Забагато спроб. Запросіть новий код пізніше." }, 429);
-
-      const { data: user } = await admin.from("users").select("id,fired").eq("login", login).limit(1).maybeSingle();
-      if (!user || user.fired === true) return json(req, { ok: false, error: "Код недійсний або прострочений." }, 400);
-      const { data: request } = await admin.from("password_reset_requests").select("id,token_hash,expires_at,attempts").eq("legacy_user_id", user.id).is("consumed_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      const suppliedHash = await codeHash(String(user.id), code);
-      if (!request || Number(request.attempts || 0) >= 5 || !timingSafeEqual(String(request.token_hash), suppliedHash)) {
-        if (request?.id) await admin.from("password_reset_requests").update({ attempts: Math.min(10, Number(request.attempts || 0) + 1) }).eq("id", request.id);
-        return json(req, { ok: false, error: "Код недійсний або прострочений." }, 400);
-      }
-      const { data: profile } = await admin.from("staff_profiles").select("user_id").eq("legacy_user_id", user.id).single();
-      if (!profile?.user_id) return json(req, { ok: false, error: "Акаунт ще не підключено до нового входу. Зверніться до адміністратора." }, 409);
-      const { error: passwordError } = await admin.auth.admin.updateUserById(String(profile.user_id), { password });
-      if (passwordError) throw passwordError;
-      await Promise.all([
-        admin.from("password_reset_requests").update({ consumed_at: new Date().toISOString() }).eq("id", request.id),
-        admin.from("users").update({ credential_source: "auth", password: `AUTH_ONLY:${crypto.randomUUID()}` }).eq("id", user.id),
-      ]);
-      return json(req, { ok: true, message: "Пароль оновлено. Тепер можна увійти до порталу." });
     }
 
     const currentAdmin = await requireAdmin(req);
