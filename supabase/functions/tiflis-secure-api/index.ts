@@ -391,6 +391,31 @@ function parseOrder(value: unknown): string[] {
   }
 }
 
+/* Clears one person's cash for a day. The cash top ranks the immutable
+   first_cash, so a worker who deletes or zeroes their own day keeps the row
+   with zero cash and tips: otherwise deleting and entering the day again would
+   write a new first_cash and change their place. Only an admin removes the
+   row itself, to correct a wrong entry. Rows with zero cash and tips are not
+   shown as entries and do not count towards the payout (cash > 0 only). */
+// deno-lint-ignore no-explicit-any
+async function clearCashDay(client: any, userId: string, date: string, hardDelete: boolean): Promise<void> {
+  if (!hardDelete) {
+    const { data, error } = await client.from("cash").select("first_cash").eq("user_id", userId).eq("date", date).maybeSingle();
+    if (error) throw error;
+    if (data && numberOf(data.first_cash) > 0) {
+      const { error: updateError } = await client.from("cash").update({ cash: 0, tips: 0 }).eq("user_id", userId).eq("date", date);
+      if (updateError) throw updateError;
+      return;
+    }
+  }
+  const { error } = await client.from("cash").delete().eq("user_id", userId).eq("date", date);
+  if (error) throw error;
+}
+
+function isEmptyCashRow(row: { cash: number | string | null; tips: number | string | null }): boolean {
+  return numberOf(row.cash) === 0 && numberOf(row.tips) === 0;
+}
+
 async function sendTelegram(chatId: number | string, text: string): Promise<void> {
   const numericChatId = Number(chatId);
   if (!BOT_TOKEN) throw new Error("Telegram is not configured");
@@ -916,7 +941,7 @@ Deno.serve(async (req: Request) => {
           role2: staff.role2 ? normalizeRole(staff.role2) : null,
           avatar: staff.avatar,
         })),
-        entries: cashRows.filter((row) => row.user_id === viewStaff.id),
+        entries: cashRows.filter((row) => row.user_id === viewStaff.id && !isEmptyCashRow(row)),
         extraWages: (extrasResult.data ?? []) as ExtraWageRow[],
         leaderboard,
         ratings,
@@ -935,11 +960,10 @@ Deno.serve(async (req: Request) => {
       if (targetError || !target || target.fired === true) return json(req, { ok: false, error: "Staff member not found" }, 404);
 
       if (action === "cash_delete_day") {
-        const [cashDelete, extraDelete] = await Promise.all([
-          serviceClient.from("cash").delete().eq("user_id", targetUserId).eq("date", date),
+        const [, extraDelete] = await Promise.all([
+          clearCashDay(serviceClient, targetUserId, date, isAdmin(profile)),
           serviceClient.from("extra_wages").delete().eq("user_id", targetUserId).eq("date", date),
         ]);
-        if (cashDelete.error) throw cashDelete.error;
         if (extraDelete.error) throw extraDelete.error;
         return json(req, { ok: true });
       }
@@ -955,8 +979,7 @@ Deno.serve(async (req: Request) => {
       const existingFirstCash = existingResult.data?.first_cash;
 
       if (cash === 0 && tips === 0) {
-        const { error } = await serviceClient.from("cash").delete().eq("user_id", targetUserId).eq("date", date);
-        if (error) throw error;
+        await clearCashDay(serviceClient, targetUserId, date, isAdmin(profile));
       } else {
         const { error } = await serviceClient.from("cash").upsert({
           user_id: targetUserId,
@@ -1043,11 +1066,12 @@ Deno.serve(async (req: Request) => {
     const { data: users, error: usersError } = await serviceClient
       .from("users")
       .select("chat_id,tg_id,role,role2,fired")
-      .eq("fired", false);
+      .or("fired.is.null,fired.eq.false");
     if (usersError) throw usersError;
 
     let sent = 0;
     let skipped = 0;
+    let failed = 0;
     for (const targetUser of users ?? []) {
       if (roles.length && !roles.includes(targetUser.role) && !roles.includes(targetUser.role2)) continue;
       const destination = targetUser.chat_id || targetUser.tg_id;
@@ -1055,10 +1079,16 @@ Deno.serve(async (req: Request) => {
         skipped += 1;
         continue;
       }
-      await sendTelegram(destination, text);
-      sent += 1;
+      // One person who blocked the bot must not stop the broadcast for everyone after them.
+      try {
+        await sendTelegram(destination, text);
+        sent += 1;
+      } catch (error) {
+        failed += 1;
+        console.error("tiflis-secure-api broadcast delivery failed", error);
+      }
     }
-    return json(req, { ok: true, sent, skipped });
+    return json(req, { ok: true, sent, skipped, failed });
   } catch (error) {
     console.error("tiflis-secure-api failed", error);
     return json(req, { ok: false, error: "Operation failed" }, 502);

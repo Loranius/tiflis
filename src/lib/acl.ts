@@ -91,7 +91,8 @@ const actions: Record<ActionKey, StaffRole[]> = {
   editOwnShift: ['waiter', 'bar', 'cook', 'chef', 'hostess'],
   toggleStop: ['sysadmin', 'admin', 'chef', 'cook'],
   editMenu: ['sysadmin', 'admin', 'chef'],
-  manageReserve: ['sysadmin', 'admin', 'hostess'],
+  // Same roles as MANAGE_ROLES in tiflis-reserve-api, which also gates reading.
+  manageReserve: ['sysadmin', 'admin', 'hostess', 'waiter'],
   manageUsers: ['sysadmin', 'admin'],
   seeAllCash: ['sysadmin', 'admin'],
 };

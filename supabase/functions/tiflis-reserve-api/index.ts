@@ -407,6 +407,13 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Guest names and phone numbers: only the roles that see «Резерви» in the
+  // portal (src/lib/acl.ts pages.reserve) may read them, and the same roles
+  // manage bookings. Everyone else is refused here, not just hidden in the UI.
+  if (!canManage(profile)) {
+    return json(req, { ok: false, error: "Недостатньо прав" }, 403);
+  }
+
   try {
     if (action === "reserve_bootstrap") {
       const selectedDate = parseDate(body.date);

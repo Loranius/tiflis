@@ -96,7 +96,8 @@ function kyivDateKey(date = new Date()): string {
 }
 
 function publicEntry(row: CashRow | null) {
-  if (!row) return null;
+  // A cleared day keeps its row (zero cash and tips) only to hold first_cash.
+  if (!row || (numberOf(row.cash) === 0 && numberOf(row.tips) === 0)) return null;
   return {
     id: row.id,
     date: row.date,
@@ -230,11 +231,21 @@ Deno.serve(async (req: Request) => {
     if (existingResult.error) throw existingResult.error;
 
     if (cash === 0 && tips === 0) {
-      const { error } = await service
-        .from("cash")
-        .delete()
-        .eq("user_id", profile.legacy_user_id)
-        .eq("date", date);
+      // The cash top ranks the immutable first_cash: keep the row with zero cash
+      // and tips so that clearing the day and entering it again cannot write a
+      // new first_cash. Only an admin removes the row (tiflis-secure-api).
+      const keepFirstCash = numberOf(existingResult.data?.first_cash) > 0;
+      const { error } = keepFirstCash
+        ? await service
+          .from("cash")
+          .update({ cash: 0, tips: 0 })
+          .eq("user_id", profile.legacy_user_id)
+          .eq("date", date)
+        : await service
+          .from("cash")
+          .delete()
+          .eq("user_id", profile.legacy_user_id)
+          .eq("date", date);
       if (error) throw error;
       return json(req, { ok: true, date, canUseCash: true, entry: null });
     }

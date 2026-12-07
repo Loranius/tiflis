@@ -177,6 +177,11 @@ Deno.serve(async (req: Request) => {
       if (!validLogin(login) || !validPassword(password) || password !== confirmation) {
         return json(req, { ok: false, error: "Перевірте ім’я / логін і пароль. Пароль має містити щонайменше 8 символів, літеру та цифру." }, 400);
       }
+      // Per address as well as per login: the per-login limit alone let one
+      // address create any number of accounts (and Telegram messages to every
+      // admin) just by changing the login. Six requests in 15 minutes still
+      // leaves room for several new hires registering on the restaurant Wi-Fi.
+      if (!await consumeRate(req, "register_ip", "*", 6)) return json(req, { ok: false, error: "Забагато заявок з цієї мережі. Повторіть через 15 хвилин." }, 429);
       if (!await consumeRate(req, action, login, 4)) return json(req, { ok: false, error: "Забагато спроб. Повторіть пізніше." }, 429);
 
       const [legacyResult, pendingResult] = await Promise.all([

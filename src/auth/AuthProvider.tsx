@@ -104,17 +104,49 @@ function clearCachedProfile() {
   }
 }
 
+/** The profile could not be read for a reason that says nothing about the
+    account (no connection, a server error): the session must survive it. */
+class ProfileUnavailableError extends Error {}
+
+const PROFILE_RETRY_DELAYS = [600, 1800];
+
+function wait(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 async function fetchStaffProfile(authUser: User): Promise<StaffUser> {
-  const { data, error } = await supabase
-    .from('staff_profiles')
-    .select('legacy_user_id,display_name,role,role2,active,can_notify')
-    .eq('user_id', authUser.id)
-    .single();
+  for (let attempt = 0; ; attempt += 1) {
+    const { data, error, status } = await supabase
+      .from('staff_profiles')
+      .select('legacy_user_id,display_name,role,role2,active,can_notify')
+      .eq('user_id', authUser.id)
+      .single();
 
-  if (error || !data?.legacy_user_id) {
-    throw new Error('Профіль працівника не знайдено');
+    // A failed fetch comes back with status 0 and no error code; 5xx is the server's fault.
+    // Only an answer about the account itself (no profile, no access) ends the session.
+    if (error && (status === 0 || status >= 500 || !error.code)) {
+      const delay = PROFILE_RETRY_DELAYS[attempt];
+      if (delay === undefined) throw new ProfileUnavailableError('Немає зʼєднання із сервером');
+      await wait(delay);
+      continue;
+    }
+
+    if (error || !data?.legacy_user_id) {
+      throw new Error('Профіль працівника не знайдено');
+    }
+
+    return toStaffUser(data);
   }
+}
 
+function toStaffUser(data: {
+  legacy_user_id: string;
+  display_name: string | null;
+  role: string | null;
+  role2: string | null;
+  active: boolean | null;
+  can_notify: boolean | null;
+}): StaffUser {
   return {
     id: String(data.legacy_user_id),
     login: String(data.display_name || 'Працівник'),
@@ -182,8 +214,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (sessionGenerationRef.current !== generation || authUserIdRef.current !== authUser.id) return;
         if (!profile.active) throw new Error('Доступ заблоковано');
         applyUser(profile, authUser.id);
-      } catch {
+      } catch (reason) {
         if (sessionGenerationRef.current !== generation || authUserIdRef.current !== authUser.id) return;
+        if (reason instanceof ProfileUnavailableError) {
+          // No connection: keep the session. With a cached profile the portal
+          // simply stays open; without one the next restore (reconnect or
+          // reload) signs the person in again without asking for the password.
+          if (!cached) applyUser(null);
+          return;
+        }
         clearCachedProfile();
         try {
           await supabase.auth.signOut();
@@ -228,8 +267,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
           if (!profile.active) throw new Error('Доступ заблоковано');
           applyUser(profile, session.user.id);
         })
-        .catch(async () => {
+        .catch(async (reason: unknown) => {
           if (sessionGenerationRef.current !== generation || authUserIdRef.current !== session.user.id) return;
+          if (reason instanceof ProfileUnavailableError) {
+            // No connection: keep the session for the next restore.
+            if (!userRef.current) applyUser(null);
+            return;
+          }
           clearCachedProfile();
           try {
             await supabase.auth.signOut();
@@ -241,7 +285,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
           if (sessionGenerationRef.current === generation) setLoading(false);
         });
     });
-    return () => data.subscription.unsubscribe();
+    // After a start without connection the session is still stored: try again
+    // as soon as the network is back instead of leaving the login form up.
+    const retryOnline = () => {
+      if (!userRef.current) void restore();
+    };
+    window.addEventListener('online', retryOnline);
+    return () => {
+      data.subscription.unsubscribe();
+      window.removeEventListener('online', retryOnline);
+    };
   }, [applyUser, restore]);
 
   const login = useCallback(async (loginValue: string, password: string) => {
