@@ -136,6 +136,12 @@ function profileRoles(profile: StaffProfile): string[] {
   );
 }
 
+/** Only a trainee: views the team, edits nothing, not even their own profile (owner, December 2026). */
+function isReadOnlyTrainee(profile: StaffProfile): boolean {
+  const roles = profileRoles(profile);
+  return roles.includes("trainee") && roles.every((role) => role === "trainee" || role === "staff");
+}
+
 function isAdmin(profile: StaffProfile): boolean {
   return profile.active && profileRoles(profile).some((role) => ADMIN_ROLES.has(role));
 }
@@ -416,6 +422,7 @@ Deno.serve(async (req: Request) => {
       const { data: current, error: currentError } = await admin.from("users").select("id,login,role,role2,display_name,nick,avatar,tg_id,tg_username,ig,fired,created_at,display_role,birthday,trainee_days,zodiac,can_notify,credo,credential_source,updated_at").eq("id", targetId).single();
       if (currentError || !current) return json(req, { ok: false, error: "Працівника не знайдено" }, 404);
       const manages = isAdmin(profile);
+      if (!manages && isReadOnlyTrainee(profile)) return json(req, { ok: false, error: "Стажер може лише переглядати" }, 403);
       if (!manages && targetId !== profile.legacy_user_id) return json(req, { ok: false, error: "Недостатньо прав" }, 403);
       if (targetId === "sysadmin" && profile.legacy_user_id !== "sysadmin") return json(req, { ok: false, error: "Цей акаунт захищений" }, 403);
 
@@ -471,6 +478,7 @@ Deno.serve(async (req: Request) => {
       // The upload is unbound: it only returns a URL, which staff_save / staff_create / birthdays_save then store.
       // Anyone may upload for themselves; naming another colleague (or no one, for a new hire) needs an admin.
       const targetId = cleanText(body.user_id, 120);
+      if (!isAdmin(profile) && isReadOnlyTrainee(profile)) return json(req, { ok: false, error: "Стажер може лише переглядати" }, 403);
       if (targetId !== profile.legacy_user_id && !isAdmin(profile)) {
         return json(req, { ok: false, error: "Недостатньо прав" }, 403);
       }

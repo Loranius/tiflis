@@ -20,6 +20,8 @@ import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { StaffBirthdaysTab } from './StaffBirthdaysTab';
 import './staff-v3.css';
 import { SegThumb } from '../lib/motion';
+import { useAuth } from '../auth/AuthProvider';
+import { isReadOnlyTrainee } from '../lib/acl';
 
 /* ---------- data ---------- */
 
@@ -178,6 +180,9 @@ export function prefetch() {
 }
 
 export function StaffPage() {
+  const { user } = useAuth();
+  // Стажер лише дивиться: навіть свій профіль не редагує.
+  const readOnly = Boolean(user && isReadOnlyTrainee(user));
   const [tab, setTab] = useState<Tab>('team');
   const [data, setData] = useState<StaffBootstrapResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -332,7 +337,7 @@ export function StaffPage() {
         <Overlay>
           <Profile
             member={selected}
-            isMe={selected.id === meId}
+            isMe={selected.id === meId && !readOnly}
             canManage={canManage}
             onClose={() => setSelected(null)}
             onEdit={() => { setEditor(createEditor(selected)); setSelected(null); }}
