@@ -5,111 +5,43 @@ import {
   ChevronRight,
   Clock3,
   Edit3,
+  GraduationCap,
   Image as ImageIcon,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Overlay } from '../components/Overlay';
 import { photoFileProblem, resizePhotoFile } from '../lib/photo';
-import { peekSecureApi, secureApi } from '../lib/secureApi';
+import { secureApi } from '../lib/secureApi';
 import './menu-v3.css';
-import { SegThumb } from '../lib/motion';
-import { plural } from '../lib/text';
+import {
+  DishTeaching,
+  LEARNABLE,
+  SECTION_META,
+  Thumb,
+  categoryLabel,
+  categoryOrder,
+  byMenuOrder,
+  hasTeaching,
+  prefetchMenu,
+  sectionLabel,
+  sectionOrder,
+  useMenuData,
+  type MenuItem,
+  type Status,
+} from '../components/menu/menuShared';
 
 /* ---------- data ---------- */
-
-interface MenuItem {
-  id: number;
-  section: string;
-  category: string;
-  name: string;
-  price: number | string | null;
-  weight: string | null;
-  description: string | null;
-  photo: string | null;
-  allergens: string[] | null;
-  cook_time_normal: number | null;
-  cook_time_busy: number | null;
-  emoji: string | null;
-  stopped: boolean;
-  sort_order: number;
-  updated_at: string | null;
-  explain: string | null;
-  sell_line: string | null;
-  pairing: string | null;
-  learning_reviewed: boolean;
-}
-
-type Status = 'learning' | 'known';
-
-interface MenuBootstrapResponse {
-  ok: true;
-  permissions: { canToggleStop: boolean; canEdit: boolean };
-  items: MenuItem[];
-  progress?: { item_id: number; status: Status }[];
-}
-
-type Mode = 'guide' | 'train' | 'plan';
-
-interface Lesson {
-  key: string;
-  title: string;
-  items: MenuItem[];
-}
-
-interface Deck {
-  title: string;
-  items: MenuItem[];
-  index: number;
-  revealed: boolean;
-}
-
-const SECTION_META: Record<string, { label: string; order: number }> = {
-  main: { label: 'Кухня', order: 1 },
-  season: { label: 'Сезонне', order: 2 },
-  bar: { label: 'Бар', order: 3 },
-  wine: { label: 'Вино', order: 4 },
-  lunch: { label: 'Обіди', order: 5 },
-  banquet: { label: 'Банкет', order: 6 },
-  lean: { label: 'Пісне', order: 7 },
-};
-
-const MAIN_CATEGORY_ORDER = [
-  'Холодні закуски', 'Салати', 'Перші страви', 'Мангал', 'Основні страви',
-  'Хінкалі', 'Хлібобулочні', 'Гарніри', 'Десерти', 'До пива',
-];
-const LUNCH_CATEGORY_ORDER = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пятниця'];
 
 const ALLERGENS = [
   'Глютен', 'Молоко', 'Яйця', 'Горіхи', 'Риба', 'Морепродукти', 'Соя',
   'Селера', 'Гірчиця', 'Кунжут', 'Лупин', 'Молюски', 'Діоксид сірки',
 ];
-
-/** Sections with a teaching plan: dishes a waiter describes to a guest. Bar and wine stay a reference. */
-const LEARNABLE = new Set(['main', 'season']);
-
-const sectionLabel = (section: string) => SECTION_META[section]?.label || section;
-const sectionOrder = (section: string) => SECTION_META[section]?.order ?? 99;
-const categoryLabel = (category: string) => (category === 'Хлібобулочні' ? 'Хачапурі й випічка' : category === 'Пятниця' ? 'Пʼятниця' : category);
-
-function categoryOrder(section: string, category: string): number {
-  const list = section === 'main' ? MAIN_CATEGORY_ORDER : section === 'lunch' ? LUNCH_CATEGORY_ORDER : [];
-  const index = list.indexOf(category);
-  return index >= 0 ? index : 99;
-}
-
-function byMenuOrder(left: MenuItem, right: MenuItem): number {
-  return sectionOrder(left.section) - sectionOrder(right.section)
-    || categoryOrder(left.section, left.category) - categoryOrder(right.section, right.category)
-    || categoryLabel(left.category).localeCompare(categoryLabel(right.category), 'uk')
-    || left.sort_order - right.sort_order
-    || left.name.localeCompare(right.name, 'uk');
-}
 
 function money(value: number | string | null): string | null {
   if (value === null || value === '') return null;
@@ -124,120 +56,20 @@ function weightLabel(weight: string | null, section: string): string | null {
   return section === 'bar' || section === 'wine' ? `${weight.trim()} мл` : `${weight.trim()} г`;
 }
 
-function initials(name: string): string {
-  return name.replace(/[«»"'’ʼ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase()).join('');
-}
-
-function shuffled<T>(list: T[]): T[] {
-  const copy = [...list];
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(Math.random() * (index + 1));
-    const held = copy[index] as T;
-    copy[index] = copy[swap] as T;
-    copy[swap] = held;
-  }
-  return copy;
-}
-
-const hasTeaching = (item: MenuItem) => Boolean(item.explain || item.sell_line || item.pairing || (item.allergens || []).length);
-
-/** After «з N»: genitive — «з 1 страви», «з 21 страви», «з 5 страв». */
-const ofDishes = (count: number) => plural(count, 'страви', 'страв', 'страв');
 const normalizeApostrophes = (value: string) => value.replace(/[’ʼ'`]/g, 'ʼ');
 
 /* ---------- page ---------- */
 
 /** Warm the menu screen's first request. */
-export function prefetch() {
-  return secureApi({ action: 'menu_bootstrap' }, 'tiflis-menu-api');
-}
+export const prefetch = prefetchMenu;
 
+/** The menu as a reference (and the kitchen's editor). Learning it lives in «Навчання». */
 export function MenuPage() {
-  const [data, setData] = useState<MenuBootstrapResponse | null>(null);
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [progress, setProgress] = useState<Map<number, Status>>(new Map());
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>('guide');
+  const { data, items, setItems, progress, loading, error, setError, load, saveStatus } = useMenuData();
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const [deck, setDeck] = useState<Deck | null>(null);
-  const requestTicket = useRef(new Map<number, number>());
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const apply = (response: MenuBootstrapResponse) => {
-      setData(response);
-      setItems([...response.items].sort(byMenuOrder));
-      setProgress(new Map((response.progress || []).map((row) => [row.item_id, row.status])));
-    };
-    // Paint the last known menu at once; the request below refreshes it.
-    const known = peekSecureApi<MenuBootstrapResponse>({ action: 'menu_bootstrap' }, 'tiflis-menu-api');
-    if (known) apply(known);
-    try {
-      apply(await secureApi<MenuBootstrapResponse>({ action: 'menu_bootstrap' }, 'tiflis-menu-api'));
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Не вдалося завантажити меню.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
 
   const canEdit = Boolean(data?.permissions.canEdit);
-
-  const lessons = useMemo<Lesson[]>(() => {
-    const groups = new Map<string, Lesson>();
-    items.filter((item) => LEARNABLE.has(item.section)).forEach((item) => {
-      const key = item.section === 'season' ? 'season' : `main:${item.category}`;
-      const title = item.section === 'season' ? 'Сезонне меню' : categoryLabel(item.category);
-      const lesson = groups.get(key) || { key, title, items: [] };
-      lesson.items.push(item);
-      groups.set(key, lesson);
-    });
-    return [...groups.values()];
-  }, [items]);
-
-  async function saveStatus(item: MenuItem, status: Status | null) {
-    // Each item counts its own requests; only the latest one may roll back, so a slow failure never undoes a newer save.
-    const ticket = (requestTicket.current.get(item.id) || 0) + 1;
-    requestTicket.current.set(item.id, ticket);
-    let previous: Status | null = null;
-    setProgress((current) => {
-      previous = current.get(item.id) ?? null;
-      const next = new Map(current);
-      if (status) next.set(item.id, status); else next.delete(item.id);
-      return next;
-    });
-    try {
-      await secureApi({ action: 'menu_progress_set', id: item.id, status }, 'tiflis-menu-api');
-    } catch {
-      if (requestTicket.current.get(item.id) !== ticket) return;
-      setProgress((current) => {
-        const next = new Map(current);
-        if (previous) next.set(item.id, previous); else next.delete(item.id);
-        return next;
-      });
-      setError('Прогрес не збережено. Перевір звʼязок і спробуй ще раз.');
-    }
-  }
-
-  function startDeck(title: string, pool: MenuItem[]) {
-    // Not-yet-known dishes first (still learning, then never seen), known ones at the end for revision.
-    const rank = (item: MenuItem) => (progress.get(item.id) === 'learning' ? 0 : progress.get(item.id) === 'known' ? 2 : 1);
-    const ordered = [0, 1, 2].flatMap((value) => shuffled(pool.filter((item) => rank(item) === value)));
-    setDeck({ title, items: ordered, index: 0, revealed: false });
-    setMode('train');
-  }
-
-  function answer(status: Status) {
-    if (!deck) return;
-    const item = deck.items[deck.index];
-    if (item) void saveStatus(item, status);
-    setDeck({ ...deck, index: deck.index + 1, revealed: false });
-  }
 
   function onSaved(saved: MenuItem | null, removedId?: number) {
     setEditor(null);
@@ -254,11 +86,10 @@ export function MenuPage() {
   return (
     <div className="mv3">
       <div className="mv3-top">
-        <div className="mv3-seg" role="radiogroup" aria-label="Режим меню" data-tour="menu-modes">
-          {([['guide', 'Довідник'], ['train', 'Тренажер'], ['plan', 'План']] as const).map(([key, label]) => (
-            <button key={key} type="button" role="radio" data-tour={`menu-${key}`} aria-checked={mode === key} className={`tm-seg${mode === key ? ' is-on' : ''}`} onClick={() => setMode(key)}>{mode === key ? <SegThumb group="menu" /> : null}<span>{label}</span></button>
-          ))}
-        </div>
+        {/* Everyone who opens the Menu also has «Навчання» (same roles in acl.ts). */}
+        <Link to="/training?tab=menu" className="mv3-learn" data-tour="menu-learn">
+          <GraduationCap size={17} aria-hidden="true" /> Вчити меню
+        </Link>
         {canEdit ? <button type="button" className="mv3-add" onClick={() => setEditor(createEditor())}><Plus size={17} aria-hidden="true" /> Позиція</button> : null}
       </div>
 
@@ -269,17 +100,9 @@ export function MenuPage() {
         </div>
       ) : null}
 
-      {loading ? <div className="mv3-loading" role="status" aria-label="Завантажуємо меню"><span /><span /><span /></div> : null}
+      {loading && !data ? <div className="mv3-loading" role="status" aria-label="Завантажуємо меню"><span /><span /><span /></div> : null}
 
-      {!loading && data ? (
-        mode === 'guide' ? (
-          <Guide items={items} progress={progress} canEdit={canEdit} onOpen={setSelected} />
-        ) : mode === 'train' ? (
-          <Trainer deck={deck} lessons={lessons} progress={progress} onStart={startDeck} onReveal={() => deck && setDeck({ ...deck, revealed: true })} onAnswer={answer} onExit={() => setDeck(null)} />
-        ) : (
-          <Plan lessons={lessons} progress={progress} onStart={startDeck} />
-        )
-      ) : null}
+      {data ? <Guide items={items} progress={progress} canEdit={canEdit} onOpen={setSelected} /> : null}
 
       {selected ? (
         <Overlay><DishSheet
@@ -378,15 +201,6 @@ function Guide({ items, progress, canEdit, onOpen }: { items: MenuItem[]; progre
   );
 }
 
-function Thumb({ item, size }: { item: MenuItem; size: 'row' | 'card' | 'sheet' }) {
-  const [broken, setBroken] = useState(false);
-  return (
-    <span className={`mv3-thumb is-${size}${item.photo && !broken ? '' : ' is-empty'}`} aria-hidden="true">
-      {item.photo && !broken ? <img src={item.photo} alt="" loading="lazy" onError={() => setBroken(true)} /> : <b>{initials(item.name)}</b>}
-    </span>
-  );
-}
-
 function DishRow({ item, status, onOpen }: { item: MenuItem; status: Status | null; onOpen: (item: MenuItem) => void }) {
   const price = money(item.price);
   const weight = weightLabel(item.weight, item.section);
@@ -433,19 +247,7 @@ function DishSheet({ item, status, canEdit, onClose, onStatus, onEdit }: {
             {item.cook_time_normal !== null ? <span><Clock3 size={14} aria-hidden="true" /> {item.cook_time_normal} хв{item.cook_time_busy !== null ? ` · у завал ${item.cook_time_busy} хв` : ''}</span> : null}
           </p>
 
-          {!item.learning_reviewed && hasTeaching(item) ? (
-            <p className="mv3-draft-note"><AlertTriangle size={15} aria-hidden="true" /> Чернетка: кухня ще не перевірила поради й алергени.</p>
-          ) : null}
-
-          {item.explain ? <Block title="Що це">{item.explain}</Block> : null}
-          {item.description ? <Block title="Склад і подача">{item.description}</Block> : null}
-          {item.sell_line ? <Block title="Як запропонувати гостю" tone="say">«{item.sell_line}»</Block> : null}
-          {item.pairing ? <Block title="До чого порадити">{item.pairing}</Block> : null}
-          {(item.allergens || []).length ? (
-            <Block title="Алергени">
-              <span className="mv3-allergens">{(item.allergens || []).map((allergen) => <span key={allergen}>{allergen}</span>)}</span>
-            </Block>
-          ) : null}
+          <DishTeaching item={item} />
 
           <div className="mv3-sheet-actions">
             {LEARNABLE.has(item.section) ? <button type="button" className={status === 'known' ? 'is-known' : ''} aria-pressed={status === 'known'} onClick={() => onStatus(status === 'known' ? 'learning' : 'known')}>
@@ -456,149 +258,6 @@ function DishSheet({ item, status, canEdit, onClose, onStatus, onEdit }: {
         </div>
       </section>
     </div>
-  );
-}
-
-function Block({ title, tone, children }: { title: string; tone?: 'say'; children: ReactNode }) {
-  return (
-    <div className={`mv3-block${tone ? ` is-${tone}` : ''}`}>
-      <h3>{title}</h3>
-      <div>{children}</div>
-    </div>
-  );
-}
-
-/* ---------- Тренажер ---------- */
-
-function Trainer({ deck, lessons, progress, onStart, onReveal, onAnswer, onExit }: {
-  deck: Deck | null; lessons: Lesson[]; progress: Map<number, Status>;
-  onStart: (title: string, pool: MenuItem[]) => void; onReveal: () => void; onAnswer: (status: Status) => void; onExit: () => void;
-}) {
-  // Keep keyboard and screen-reader users on the card when it changes or the answer opens.
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    const heading = headingRef.current;
-    if (!heading) return;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: 'nearest' });
-  }, [deck?.index, deck?.revealed]);
-
-  if (!deck) {
-    const all = lessons.flatMap((lesson) => lesson.items);
-    const unknown = all.filter((item) => progress.get(item.id) !== 'known');
-    return (
-      <section className="mv3-train-pick" aria-label="Тренажер">
-        <p className="mv3-lead">Картка показує страву. Згадай склад, як її запропонувати і до чого порадити, потім відкрий відповідь і перевір себе.</p>
-        <button type="button" className="mv3-primary" disabled={!unknown.length} onClick={() => onStart('Усе, що ще не знаю', unknown)}>
-          {unknown.length ? `Тренувати невивчені · ${unknown.length}` : 'Усі страви кухні вивчено'}
-        </button>
-        <h2 className="mv3-subhead">Або обери тему</h2>
-        <ul className="mv3-topics">
-          {lessons.map((lesson) => {
-            const known = lesson.items.filter((item) => progress.get(item.id) === 'known').length;
-            return (
-              <li key={lesson.key}>
-                <button type="button" onClick={() => onStart(lesson.title, lesson.items)}>
-                  <span>{lesson.title}</span>
-                  <small>{known} з {lesson.items.length}</small>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    );
-  }
-
-  const item = deck.items[deck.index];
-  if (!item) {
-    return (
-      <section className="mv3-done" aria-live="polite">
-        <h2>{deck.title}: готово</h2>
-        <p><b>{deck.items.filter((entry) => progress.get(entry.id) === 'known').length}</b> знаю · <b>{deck.items.filter((entry) => progress.get(entry.id) === 'learning').length}</b> ще вчу</p>
-        <div className="mv3-done-actions">
-          {deck.items.some((entry) => progress.get(entry.id) === 'learning') ? <button type="button" className="mv3-primary" onClick={() => onStart(`${deck.title}: повтор`, deck.items.filter((entry) => progress.get(entry.id) === 'learning'))}><RotateCcw size={16} aria-hidden="true" /> Повторити ті, що вчу</button> : null}
-          <button type="button" className="mv3-secondary" onClick={onExit}>Інша тема</button>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="mv3-trainer" aria-label={`Тренажер: ${deck.title}`}>
-      <div className="mv3-trainer-head">
-        <button type="button" className="mv3-link" onClick={onExit}><X size={16} aria-hidden="true" /> {deck.title}</button>
-        <span>{deck.index + 1} з {deck.items.length}</span>
-      </div>
-      <div className="mv3-progress" aria-hidden="true"><span style={{ transform: `scaleX(${deck.index / deck.items.length})` }} /></div>
-
-      <article className="mv3-card">
-        <Thumb item={item} size="card" />
-        <div className="mv3-card-body">
-          <h2 ref={headingRef} tabIndex={-1}>{item.name}</h2>
-          {!deck.revealed ? (
-            <>
-              <p className="mv3-prompt">Що входить? Як запропонуєш гостю? Які алергени?</p>
-              <button type="button" className="mv3-primary" onClick={onReveal}>Перевірити себе</button>
-            </>
-          ) : (
-            <div className="mv3-answer" aria-live="polite">
-              {!item.learning_reviewed && hasTeaching(item) ? <p className="mv3-draft-note"><AlertTriangle size={15} aria-hidden="true" /> Чернетка: кухня ще не перевірила поради й алергени.</p> : null}
-              {item.explain ? <Block title="Що це">{item.explain}</Block> : null}
-              {item.description ? <Block title="Склад і подача">{item.description}</Block> : null}
-              {item.sell_line ? <Block title="Як запропонувати гостю" tone="say">«{item.sell_line}»</Block> : null}
-              {item.pairing ? <Block title="До чого порадити">{item.pairing}</Block> : null}
-              {(item.allergens || []).length ? <Block title="Алергени"><span className="mv3-allergens">{(item.allergens || []).map((allergen) => <span key={allergen}>{allergen}</span>)}</span></Block> : null}
-              <div className="mv3-answer-actions">
-                <button type="button" className="mv3-secondary" onClick={() => onAnswer('learning')}>Ще вчу</button>
-                <button type="button" className="mv3-primary" onClick={() => onAnswer('known')}><Check size={17} aria-hidden="true" /> Знаю</button>
-              </div>
-            </div>
-          )}
-        </div>
-      </article>
-    </section>
-  );
-}
-
-/* ---------- План ---------- */
-
-function Plan({ lessons, progress, onStart }: { lessons: Lesson[]; progress: Map<number, Status>; onStart: (title: string, pool: MenuItem[]) => void }) {
-  const total = lessons.reduce((sum, lesson) => sum + lesson.items.length, 0);
-  const known = lessons.reduce((sum, lesson) => sum + lesson.items.filter((item) => progress.get(item.id) === 'known').length, 0);
-  const nextLesson = lessons.find((lesson) => lesson.items.some((item) => progress.get(item.id) !== 'known'));
-
-  return (
-    <section className="mv3-plan" aria-label="План вивчення">
-      <div className="mv3-plan-hero">
-        <p className="mv3-plan-figure"><b>{known}</b> з {total} {ofDishes(total)} кухні й сезонного меню</p>
-        <div className="mv3-progress is-big" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={known} aria-label="Вивчено страв"><span style={{ transform: `scaleX(${total ? known / total : 0})` }} /></div>
-        {nextLesson ? (
-          <button type="button" className="mv3-primary" onClick={() => onStart(nextLesson.title, nextLesson.items.filter((item) => progress.get(item.id) !== 'known'))}>Продовжити: {nextLesson.title}</button>
-        ) : <p className="mv3-lead">Усе меню кухні вивчено. Повторюй у тренажері, коли зʼявляться нові страви.</p>}
-      </div>
-
-      <ol className="mv3-lessons">
-        {lessons.map((lesson, index) => {
-          const done = lesson.items.filter((item) => progress.get(item.id) === 'known').length;
-          const complete = done === lesson.items.length;
-          return (
-            <li key={lesson.key} className={complete ? 'is-complete' : ''}>
-              <button type="button" onClick={() => onStart(lesson.title, lesson.items)}>
-                <span className="mv3-lesson-no" aria-hidden="true">{complete ? <Check size={15} /> : index + 1}</span>
-                <span className="mv3-lesson-copy">
-                  <strong>{lesson.title}</strong>
-                  <small>{done} з {lesson.items.length} знаю</small>
-                  <span className="mv3-progress" aria-hidden="true"><span style={{ transform: `scaleX(${done / lesson.items.length})` }} /></span>
-                </span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 

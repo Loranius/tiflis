@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
+  GraduationCap,
   Home,
   LogOut,
   MessageSquarePlus,
@@ -38,6 +39,7 @@ const icons: Record<PageKey, LucideIcon> = {
   cash: Banknote,
   records: Trophy,
   menu: Soup,
+  training: GraduationCap,
   reserve: ClipboardList,
   staff: Users,
   duties: ClipboardCheck,
@@ -67,6 +69,7 @@ const legacyDesktopOrder: PageKey[] = [
   'records',
   'staff',
   'menu',
+  'training',
   'reserve',
   'duties',
   'handover',
@@ -76,7 +79,7 @@ const legacyDesktopOrder: PageKey[] = [
 type MobileSlot = 'schedule' | 'role' | 'home' | 'menu';
 
 // Modules whose first screen is worth warming with data, most used first.
-const DATA_WARM_ORDER: PageKey[] = ['schedule', 'cash', 'menu', 'records', 'reserve', 'staff'];
+const DATA_WARM_ORDER: PageKey[] = ['schedule', 'cash', 'menu', 'training', 'records', 'reserve', 'staff'];
 let warmUserId = '';
 
 function warmPage(page: PageKey) {
@@ -182,10 +185,12 @@ export const AppShell = memo(function AppShell() {
   // Стара мобільна схема: Графік · Каса/рольова заміна · Головна · Меню · Ще.
   // Якщо каса недоступна для ролі, на її місце стає найближчий робочий модуль,
   // але головна завжди залишається строго в третій, центральній позиції.
+  // Стажер вчиться: йому на це місце — «Навчання».
+  const trainee = user ? isTrainee(user) : false;
   const mobileRoleKey = useMemo<PageKey | null>(() => {
-    const fallbackOrder: PageKey[] = ['cash', 'reserve', 'staff'];
+    const fallbackOrder: PageKey[] = trainee ? ['training', 'cash', 'reserve', 'staff'] : ['cash', 'reserve', 'staff'];
     return fallbackOrder.find((key) => navigation.includes(key)) || null;
-  }, [navigation]);
+  }, [navigation, trainee]);
 
   const mobileFixedKeys = useMemo(() => new Set<PageKey>([
     'today',

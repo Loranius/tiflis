@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tourDoneKey, tourSteps } from '../src/components/mascot/tour.ts';
 
-const TRAINEE = ['today', 'menu', 'staff', 'duties'];
+const TRAINEE = ['today', 'menu', 'training', 'staff', 'duties'];
 
-test('trainee tour: greets by first name, covers Головна and Меню, ends with the farewell', () => {
+test('trainee tour: greets by first name, covers Головна, Меню and Навчання, ends with the farewell', () => {
   const steps = tourSteps(TRAINEE, 'Марія Коваленко');
   assert.equal(steps[0]?.id, 'hello');
   assert.equal(steps[0]?.title, 'Привіт, Марія!');
   assert.equal(steps.at(-1)?.id, 'bye');
   const ids = steps.map((step) => step.id);
-  for (const id of ['home', 'menu-tab', 'menu-guide', 'menu-train', 'menu-how', 'menu-plan', 'staff-page', 'duties-page']) assert.ok(ids.includes(id), id);
+  for (const id of ['home', 'menu-tab', 'menu-guide', 'training-tab', 'training-course', 'training-menu', 'menu-how', 'staff-page', 'duties-page']) assert.ok(ids.includes(id), id);
 });
 
 test('steps for pages the person cannot open are left out', () => {

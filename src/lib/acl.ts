@@ -1,6 +1,6 @@
 import type { StaffRole, StaffUser } from '../types';
 
-export type PageKey = 'today' | 'schedule' | 'cash' | 'records' | 'menu' | 'reserve' | 'staff' | 'duties' | 'handover' | 'admin';
+export type PageKey = 'today' | 'schedule' | 'cash' | 'records' | 'menu' | 'training' | 'reserve' | 'staff' | 'duties' | 'handover' | 'admin';
 export type ActionKey =
   | 'editSchedule'
   | 'editOwnShift'
@@ -42,6 +42,14 @@ export const pages: Record<PageKey, PageAccess> = {
     title: 'Меню ресторану',
     shortTitle: 'Меню',
     // Стажер вчить меню з першого дня (власник, грудень 2026).
+    roles: ['sysadmin', 'admin', 'chef', 'cook', 'waiter', 'bar', 'hostess', 'trainee'],
+  },
+  training: {
+    path: '/training',
+    title: 'Навчання',
+    shortTitle: 'Навчання',
+    // Курс офіціанта, правила закладу й тренажер меню — для всіх, хто бачить Меню
+    // (власник, грудень 2026). Мають збігатися з LEARNER_ROLES у tiflis-training-api.
     roles: ['sysadmin', 'admin', 'chef', 'cook', 'waiter', 'bar', 'hostess', 'trainee'],
   },
   reserve: {

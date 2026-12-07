@@ -196,13 +196,13 @@ export function MascotTour() {
   if (!open || !step || !user) return null;
 
   const last = index === steps.length - 1;
-  const hasMenu = accessiblePages(user).includes('menu');
+  const hasTraining = accessiblePages(user).includes('training');
   // Картка — на протилежному від підсвітки боці екрана.
   const cardAtTop = Boolean(box && box.top + box.height / 2 > window.innerHeight / 2);
   const onLast = () => finish(() => {
-    if (hasMenu) {
-      navigate('/menu');
-      window.setTimeout(() => visible('[data-tour="menu-train"]')?.click(), 300);
+    if (hasTraining) {
+      navigate('/training');
+      window.setTimeout(() => visible('[data-tour="training-course"]')?.click(), 300);
     }
   });
 
@@ -246,7 +246,7 @@ export function MascotTour() {
             <button type="button" className="mt-skip" onClick={() => finish()}>Пропустити</button>
           )}
           <button ref={nextRef} type="button" className="mt-next" onClick={last ? onLast : () => go(1)} disabled={!ready}>
-            {last ? (hasMenu ? 'До тренажера' : 'Готово') : index === 0 ? 'Поїхали' : 'Далі'}
+            {last ? (hasTraining ? 'До першого уроку' : 'Готово') : index === 0 ? 'Поїхали' : 'Далі'}
             {last ? null : <ChevronRight size={17} aria-hidden="true" />}
           </button>
         </div>

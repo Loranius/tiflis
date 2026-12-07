@@ -9,7 +9,7 @@
 import type { Mood } from './lines';
 
 /** Сторінки, які бачить екскурсія (ключі з src/lib/acl.ts). */
-export type TourPage = 'today' | 'menu' | 'schedule' | 'staff' | 'duties';
+export type TourPage = 'today' | 'menu' | 'training' | 'schedule' | 'staff' | 'duties';
 
 export interface TourStep {
   id: string;
@@ -71,48 +71,19 @@ const STEPS: TourStep[] = [
     id: 'menu-tab',
     route: '/today',
     target: NAV('/menu'),
-    title: 'А це — Меню',
-    text: 'Найважливіша вкладка для стажера. Без знання меню в зал не випустять, тож саме тут ти проводитимеш найбільше часу. Ходімо, покажу.',
+    title: 'Меню',
+    text: 'Тут усі страви закладу: фото, склад, ціна, алергени. Це твій довідник — гість питає, а ти за секунду знаходиш відповідь. Ходімо, покажу.',
     mood: 'smug',
-    page: 'menu',
-  },
-  {
-    id: 'menu-modes',
-    route: '/menu',
-    target: ['[data-tour="menu-modes"]'],
-    title: 'Три режими меню',
-    text: 'Довідник — щоб читати. Тренажер — щоб перевіряти себе. План — щоб бачити, скільки вже вивчено. Розберемо кожен.',
-    mood: 'neutral',
     page: 'menu',
   },
   {
     id: 'menu-guide',
     route: '/menu',
-    press: '[data-tour="menu-guide"]',
-    target: ['[data-tour="menu-guide"]'],
-    title: 'Довідник',
-    text: 'Усі страви з фото, складом і алергенами. Тисни на страву — відкриється картка: що це, склад і подача, як запропонувати гостю і до чого порадити. Є пошук — шукай за назвою або інгредієнтом.',
-    mood: 'happy',
-    page: 'menu',
-  },
-  {
-    id: 'menu-train',
-    route: '/menu',
-    press: '[data-tour="menu-train"]',
-    target: ['[data-tour="menu-train"]'],
-    title: 'Тренажер — твій головний друг',
-    text: 'Бачиш назву страви — і спершу сам згадуєш: що входить, як запропонуєш, які алергени. Тільки потім «Перевірити себе». І чесно: «Знаю» або «Ще вчу».',
-    mood: 'smug',
-    page: 'menu',
-  },
-  {
-    id: 'menu-how',
-    route: '/menu',
-    target: ['.mv3-train-pick', '.mv3-trainer'],
+    target: ['.mv3-search'],
     optional: true,
-    title: 'Як учити правильно',
-    text: 'Одна тема за раз, 10–15 хвилин щодня — а не все меню за одну ніч. Кажи вголос, ніби гостю: склад → як запропонувати → що порадити до страви. «Ще вчу» — не сором: ці страви тренажер покаже першими.',
-    mood: 'neutral',
+    title: 'Довідник',
+    text: 'Шукай за назвою, складником або алергеном. Тисни на страву — відкриється картка: що це, склад і подача, як запропонувати гостю і до чого порадити.',
+    mood: 'happy',
     page: 'menu',
   },
   {
@@ -124,14 +95,53 @@ const STEPS: TourStep[] = [
     page: 'menu',
   },
   {
-    id: 'menu-plan',
-    route: '/menu',
-    press: '[data-tour="menu-plan"]',
-    target: ['[data-tour="menu-plan"]'],
-    title: 'План',
-    text: 'Тут видно, скільки страв ти вже знаєш і з якої теми продовжити. Тисни «Продовжити» — і йди темами по черзі. Мета — щоб смужка дійшла до кінця.',
+    id: 'training-tab',
+    route: '/today',
+    target: NAV('/training'),
+    title: 'А це — Навчання',
+    text: 'Найважливіша вкладка для стажера. Тут курс офіціанта з нуля, правила нашого закладу і тренажер меню. Без цього в зал не випустять, тож тут ти проводитимеш найбільше часу.',
+    mood: 'love',
+    page: 'training',
+  },
+  {
+    id: 'training-course',
+    route: '/training',
+    press: '[data-tour="training-course"]',
+    target: ['[data-tour="training-hero"]'],
+    optional: true,
+    title: 'Курс: урок за уроком',
+    text: 'Читаєш урок — як зустріти гостя, прийняти замовлення, сервірувати стіл — і проходиш короткий тест. Усі відповіді правильні — урок пройдено. Не вийшло — перечитай і спробуй ще раз, це нормально.',
     mood: 'happy',
-    page: 'menu',
+    page: 'training',
+  },
+  {
+    id: 'training-rules',
+    route: '/training',
+    title: 'Правила закладу',
+    text: 'Після загальних уроків — наші власні правила, їх пише адміністратор. Якщо в нас заведено інакше, ніж у загальному уроці, — правило закладу головніше.',
+    mood: 'neutral',
+    page: 'training',
+  },
+  {
+    id: 'training-menu',
+    route: '/training',
+    press: '[data-tour="training-menu"]',
+    target: ['[data-tour="training-menu-plan"]'],
+    optional: true,
+    title: 'Тренажер меню',
+    text: 'Тут видно, скільки страв ти вже знаєш і з якої теми продовжити. Картка показує страву — спершу згадай сам: склад, як запропонуєш, алергени. Тільки потім відкривай відповідь і чесно тисни «Знаю» або «Ще вчу».',
+    mood: 'smug',
+    page: 'training',
+  },
+  {
+    id: 'menu-how',
+    route: '/training',
+    target: ['.tr-how'],
+    optional: true,
+    title: 'Як учити правильно',
+    text: 'Одна тема за раз, 10–15 хвилин щодня — а не все меню за одну ніч. Кажи вголос, ніби гостю. «Ще вчу» — не сором: ці страви тренажер покаже першими.',
+    mood: 'neutral',
+    page: 'training',
   },
   {
     id: 'schedule-tab',
@@ -164,9 +174,9 @@ const STEPS: TourStep[] = [
   },
   {
     id: 'bye',
-    route: '/menu',
+    route: '/training',
     title: 'От і все!',
-    text: 'Я житиму в кутку екрана. Натиснеш — щось скажу, перетягнеш — переїду. Утримаєш мене — у меню буде «Екскурсія ще раз». А тепер — до тренажера. Удачі на стажуванні!',
+    text: 'Я житиму в кутку екрана. Натиснеш — щось скажу, перетягнеш — переїду. Утримаєш мене — у меню буде «Екскурсія ще раз». А тепер — перший урок. Удачі на стажуванні!',
     mood: 'happy',
   },
 ];
@@ -180,8 +190,8 @@ export function tourSteps(pages: readonly string[], name: string): TourStep[] {
       ...step,
       // Без імені «Привіт, !» не буває.
       title: first ? step.title.replace('{name}', first) : step.title.replace(', {name}', ''),
-      // Без Меню фінал веде на головну.
-      route: step.id === 'bye' && !pages.includes('menu') ? '/today' : step.route,
+      // Без Навчання фінал веде на головну.
+      route: step.id === 'bye' && !pages.includes('training') ? '/today' : step.route,
     }));
 }
 

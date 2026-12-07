@@ -20,6 +20,7 @@ export const loadSchedulePage = memoLoader(() => import('../pages/SchedulePage')
 export const loadCashPage = memoLoader(() => import('../pages/CashPage'));
 export const loadRecordsPage = memoLoader(() => import('../pages/RecordsPage'));
 export const loadMenuPage = memoLoader(() => import('../pages/MenuPage'));
+export const loadTrainingPage = memoLoader(() => import('../pages/TrainingPage'));
 export const loadReservePage = memoLoader(() => import('../pages/ReservePage'));
 export const loadStaffPage = memoLoader(() => import('../pages/StaffPage'));
 export const loadDutiesPage = memoLoader(() => import('../pages/DutiesPage'));
@@ -32,6 +33,7 @@ const pageLoaders: Record<PageKey, () => Promise<unknown>> = {
   cash: loadCashPage,
   records: loadRecordsPage,
   menu: loadMenuPage,
+  training: loadTrainingPage,
   reserve: loadReservePage,
   staff: loadStaffPage,
   duties: loadDutiesPage,
