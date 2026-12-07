@@ -54,7 +54,7 @@ export const pages: Record<PageKey, PageAccess> = {
     path: '/staff',
     title: 'Персонал',
     shortTitle: 'Команда',
-    // Стажер: лише перегляд (власник, грудень 2026).
+    // Стажер: дивиться всіх, редагує лише свій профіль (власник, грудень 2026).
     roles: ['sysadmin', 'admin', 'chef', 'cook', 'waiter', 'bar', 'hostess', 'trainee'],
   },
   duties: {
@@ -101,14 +101,6 @@ export function canAccessPage(user: StaffUser, key: PageKey): boolean {
 export function canPerform(user: StaffUser, action: ActionKey): boolean {
   if (user.role === 'sysadmin') return true;
   return userRoles(user).some((role) => actions[action].includes(role));
-}
-
-/**
- * Only a trainee (no working role besides): sees pages, edits nothing, not even
- * their own profile (owner, December 2026).
- */
-export function isReadOnlyTrainee(user: StaffUser): boolean {
-  return userRoles(user).every((role) => role === 'trainee' || role === 'staff') && userRoles(user).includes('trainee');
 }
 
 /** A trainee (main or second role): gets the guided tour on first visit. */
