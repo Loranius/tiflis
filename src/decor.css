@@ -1,154 +1,69 @@
-/* Decoration variants (preview). Off unless <html data-decor="a|b|c"> is set.
-   A «Ромб»: the diamond dot of the Tiflis wordmark as a quiet gold accent.
-   B «Фактура»: atmosphere — grain, warm glow, lit card edges.
-   C «Вензель»: a faint diamond lattice and gold corner ticks on hero cards. */
+/* «Вензель» decoration (owner's choice, December 2026; DESIGN.md → The Lattice Rule).
+   A faint diamond lattice from the wordmark's i-dots at the edges of the top bar,
+   the login screen, the «Ще» sheet and the Home masthead, always fading out,
+   plus gold corner ticks on the hero cards. */
 
-/* Shared lists of surfaces the variants touch. */
-:root[data-decor] :is(.cv3-card, .cv3-stat, .hv3-bday, .hv3-tomorrow, .hv3-pulse-item, .mv3-group ul, .rc3-plaque, .cv3-payout, .hv3-shift-card, .mobile-more-profile) {
-  position: relative;
-}
-
-/* ───────────── A · Ромб ───────────── */
-:root[data-decor='a'] .topbar h1::before,
-:root[data-decor='a'] .mobile-more-heading h2::before,
-:root[data-decor='a'] .auth3-head h1::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin: 0 12px 0 2px;
-  vertical-align: 0.22em;
-  background: var(--t-gold);
-  transform: rotate(45deg);
-}
-
-/* A gold edge that fades out from the centre of each card's top. */
-:root[data-decor='a'] :is(.cv3-card, .cv3-stat, .hv3-bday, .hv3-tomorrow, .hv3-pulse-item, .mv3-group ul, .rc3-plaque, .cv3-payout, .hv3-shift-card)::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 18%;
-  right: 18%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(209, 180, 107, 0.55), transparent);
-  pointer-events: none;
-}
-
-/* Diamond divider: under the login logo and above the «Ще» list. */
-:root[data-decor='a'] .auth3-seg,
-:root[data-decor='a'] .mobile-more-links {
-  position: relative;
-}
-:root[data-decor='a'] .auth3-seg::before,
-:root[data-decor='a'] .mobile-more-links::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: -17px;
-  width: 6px;
-  height: 6px;
-  background: var(--t-gold);
-  transform: translateX(-50%) rotate(45deg);
-}
-:root[data-decor='a'] .auth3-seg::after,
-:root[data-decor='a'] .mobile-more-links::after {
-  content: '';
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  top: -14px;
-  height: 1px;
-  background:
-    linear-gradient(90deg, transparent, rgba(209, 180, 107, 0.45) 40%, transparent 46%, transparent 54%, rgba(209, 180, 107, 0.45) 60%, transparent);
-  pointer-events: none;
-}
-:root[data-decor='a'] .mobile-more-links {
-  overflow: visible;
-  margin-top: 14px;
-}
-:root[data-decor='a'] .mobile-nav-item.is-active::before {
-  width: 5px !important;
-  height: 5px !important;
-  border-radius: 0 !important;
-  transform: translateX(-50%) rotate(45deg) !important;
-}
-
-/* ───────────── B · Фактура ───────────── */
-:root[data-decor='b'] body,
-:root[data-decor='b'] .auth3 {
-  background-color: var(--t-ground);
-  background-image:
-    radial-gradient(120% 60% at 50% -10%, rgba(209, 180, 107, 0.09), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-attachment: fixed;
-}
-:root[data-decor='b'] :is(.cv3-card, .cv3-stat, .hv3-bday, .hv3-tomorrow, .hv3-pulse-item, .mv3-group ul, .rc3-plaque) {
-  background-image: linear-gradient(180deg, rgba(244, 238, 226, 0.035), transparent 42%);
-  box-shadow: inset 0 1px 0 rgba(244, 238, 226, 0.06);
-}
-:root[data-decor='b'] :is(.cv3-payout, .hv3-shift-card, .mobile-more-profile) {
-  background-image:
-    radial-gradient(90% 120% at 100% 0%, rgba(209, 180, 107, 0.13), transparent 55%),
-    linear-gradient(180deg, rgba(244, 238, 226, 0.03), transparent 50%);
-  box-shadow: inset 0 1px 0 rgba(244, 238, 226, 0.07);
-}
-:root[data-decor='b'] .mobile-more-sheet {
-  background-image: radial-gradient(80% 40% at 50% 0%, rgba(209, 180, 107, 0.08), transparent 70%);
-  box-shadow: inset 0 1px 0 rgba(244, 238, 226, 0.06) !important;
-}
-:root[data-decor='b'] .auth3-logo {
-  filter: drop-shadow(0 0 28px rgba(209, 180, 107, 0.22));
-}
-:root[data-decor='b'] .auth3-submit,
-:root[data-decor='b'] .mobile-nav {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-/* ───────────── C · Вензель ───────────── */
-:root[data-decor='c'] {
+:root {
   --decor-lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 0L28 14L14 28L0 14Z' fill='none' stroke='%23D1B46B' stroke-opacity='.16' stroke-width='1'/%3E%3Crect x='12.5' y='12.5' width='3' height='3' transform='rotate(45 14 14)' fill='%23D1B46B' fill-opacity='.22'/%3E%3C/svg%3E");
+  --decor-lattice-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 0L28 14L14 28L0 14Z' fill='none' stroke='%231A1918' stroke-opacity='.2' stroke-width='1'/%3E%3C/svg%3E");
 }
-:root[data-decor='c'] .topbar::before,
-:root[data-decor='c'] .auth3::before,
-:root[data-decor='c'] .mobile-more-sheet::before {
+
+/* Lattice layers: each sits behind its content and fades out. */
+.topbar::before,
+.auth3::before,
+.mobile-more-sheet::before,
+.hv3-mast::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
   background-image: var(--decor-lattice);
   background-size: 28px 28px;
 }
-:root[data-decor='c'] .topbar::before {
-  content: '';
-  position: absolute;
+
+/* Top bar: lattice on the right, fading in from the middle. */
+.topbar::before {
   inset: 0;
   -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000);
   mask-image: linear-gradient(90deg, transparent 30%, #000);
-  pointer-events: none;
 }
-:root[data-decor='c'] .topbar > * { position: relative; }
-:root[data-decor='c'] .auth3 { position: relative; }
-:root[data-decor='c'] .auth3::before {
-  content: '';
-  position: absolute;
+.topbar > * { position: relative; }
+
+/* Login: the top 300px, fading down. */
+.auth3 { position: relative; }
+.auth3::before {
   inset: 0 0 auto;
   height: 300px;
   -webkit-mask-image: linear-gradient(180deg, #000, transparent);
   mask-image: linear-gradient(180deg, #000, transparent);
-  pointer-events: none;
 }
-:root[data-decor='c'] .auth3-col { position: relative; z-index: 1; }
-:root[data-decor='c'] .mobile-more-sheet::before {
-  content: '';
-  position: absolute;
+.auth3-col { position: relative; z-index: 1; }
+
+/* «Ще» sheet: the top 120px, fading down. */
+.mobile-more-sheet::before {
   inset: 0 0 auto;
   height: 120px;
   border-radius: 22px 22px 0 0;
   -webkit-mask-image: linear-gradient(180deg, #000, transparent);
   mask-image: linear-gradient(180deg, #000, transparent);
-  pointer-events: none;
 }
-:root[data-decor='c'] .mobile-more-sheet > * { position: relative; }
+.mobile-more-sheet > * { position: relative; }
+
+/* Home masthead: the lattice in ink on the gold field, fading down-left. */
+.hv3-mast::before {
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--decor-lattice-ink);
+  -webkit-mask-image: linear-gradient(200deg, #000 10%, transparent 70%);
+  mask-image: linear-gradient(200deg, #000 10%, transparent 70%);
+}
+.hv3-mast > * { position: relative; }
 
 /* Gold corner ticks on the hero cards. */
-:root[data-decor='c'] :is(.cv3-payout, .hv3-shift-card, .rc3-plaque, .mobile-more-profile, .hv3-pulse-item)::before,
-:root[data-decor='c'] :is(.cv3-payout, .hv3-shift-card, .rc3-plaque, .mobile-more-profile, .hv3-pulse-item)::after {
+:is(.cv3-payout, .hv3-shift-card, .hv3-pulse-item, .rc3-plaque, .mobile-more-profile) {
+  position: relative;
+}
+:is(.cv3-payout, .hv3-shift-card, .hv3-pulse-item, .rc3-plaque, .mobile-more-profile)::before,
+:is(.cv3-payout, .hv3-shift-card, .hv3-pulse-item, .rc3-plaque, .mobile-more-profile)::after {
   content: '';
   position: absolute;
   width: 14px;
@@ -156,47 +71,17 @@
   border: 0 solid rgba(209, 180, 107, 0.6);
   pointer-events: none;
 }
-:root[data-decor='c'] :is(.cv3-payout, .hv3-shift-card, .rc3-plaque, .mobile-more-profile, .hv3-pulse-item)::before {
+:is(.cv3-payout, .hv3-shift-card, .hv3-pulse-item, .rc3-plaque, .mobile-more-profile)::before {
   top: 7px;
   left: 7px;
   border-top-width: 1.5px;
   border-left-width: 1.5px;
   border-top-left-radius: 6px;
 }
-:root[data-decor='c'] :is(.cv3-payout, .hv3-shift-card, .rc3-plaque, .mobile-more-profile, .hv3-pulse-item)::after {
+:is(.cv3-payout, .hv3-shift-card, .hv3-pulse-item, .rc3-plaque, .mobile-more-profile)::after {
   right: 7px;
   bottom: 7px;
   border-right-width: 1.5px;
   border-bottom-width: 1.5px;
   border-bottom-right-radius: 6px;
-}
-
-/* Home masthead: the same lattice in ink on the gold field, fading down. */
-:root[data-decor='c'] .hv3-mast::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 0L28 14L14 28L0 14Z' fill='none' stroke='%231A1918' stroke-opacity='.2' stroke-width='1'/%3E%3C/svg%3E");
-  background-size: 28px 28px;
-  -webkit-mask-image: linear-gradient(200deg, #000 10%, transparent 70%);
-  mask-image: linear-gradient(200deg, #000 10%, transparent 70%);
-  pointer-events: none;
-}
-:root[data-decor='c'] .hv3-mast > * { position: relative; }
-
-/* A: a diamond before menu group headings; B: none. */
-:root[data-decor='a'] .mv3-group h2::before {
-  content: '';
-  align-self: center;
-  width: 6px;
-  height: 6px;
-  margin-right: 2px;
-  background: var(--t-gold);
-  transform: rotate(45deg);
-}
-
-/* B: warm glow under the home masthead's lower edge. */
-:root[data-decor='b'] .hv3-mast {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), transparent 45%), radial-gradient(70% 90% at 85% 0%, rgba(255, 245, 215, 0.35), transparent 60%);
 }

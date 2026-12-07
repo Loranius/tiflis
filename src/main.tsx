@@ -29,11 +29,6 @@ import './decor.css';
 import { MotionRoot } from './lib/motion';
 import { isPortalWorker } from './lib/portalWorker';
 
-// Decoration preview: set localStorage 'tiflis.decor' to a, b or c.
-try {
-  const decor = localStorage.getItem('tiflis.decor');
-  if (decor === 'a' || decor === 'b' || decor === 'c') document.documentElement.dataset.decor = decor;
-} catch { /* storage unavailable */ }
 
 const BUILD_ID = import.meta.env.VITE_BUILD_ID || 'development';
 const RUNTIME_VERSION_KEY = 'tiflis.runtime.version';
