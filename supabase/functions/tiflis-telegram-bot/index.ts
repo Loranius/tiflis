@@ -803,6 +803,13 @@ Deno.serve(async (req: Request) => {
     }
     if (body.action === "setup" && typeof body.url === "string" && body.url.startsWith("https://")) return json(await setup(body.url));
     if (body.action === "restore") return json(await restoreLegacy());
+    // Shows the keyboard in one enabled staff chat (the owner asked in the session).
+    if (body.action === "keyboard" && Number.isSafeInteger(body.chat_id)) {
+      const db: Db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: chat } = await db.from("telegram_chats").select("enabled").eq("chat_id", body.chat_id).maybeSingle();
+      if (!chat?.enabled) return json({ ok: false, error: "Chat not enabled" }, 403);
+      return json(await sendKeyboard(body.chat_id));
+    }
     if (typeof body.chat === "string" && body.action?.startsWith?.("channel_")) {
       if (!CHANNELS.has(body.chat)) return json({ ok: false, error: "Channel not allowed" }, 403);
       if (body.action === "channel_check") return json(await channelCheck(body.chat));
