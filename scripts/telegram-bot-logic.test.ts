@@ -12,6 +12,12 @@ import {
   formatThanksTop,
   formatWelcome,
   formatWho,
+  formatChance,
+  formatChoice,
+  menuView,
+  parseMenuData,
+  parseTextCommand,
+  splitChoice,
   isThanks,
   parseHashtagNote,
   parseNoteArgs,
@@ -217,4 +223,57 @@ test('new commands are in the menu and help', () => {
   for (const name of ['who', 'thanks', 'note', 'notes', 'delnote']) assert.ok(names.includes(name), name);
   assert.match(HELP_TEXT, /who/);
   assert.match(HELP_TEXT, /#назва/);
+});
+
+test('parseTextCommand: «Тифліс …» in plain text, like Iris', () => {
+  assert.deepEqual(parseTextCommand('Тифліс хто миє посуд?'), { command: 'who', args: 'миє посуд?' });
+  assert.deepEqual(parseTextCommand('тифліс, хто герой дня'), { command: 'who', args: 'герой дня' });
+  assert.deepEqual(parseTextCommand('Тифліс хто на зміні'), { command: 'today', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс гороскоп'), { command: 'horoscope', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс стоп'), { command: 'stop', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс стоп хачапурі по-аджарськи'), { command: 'stopadd', args: 'хачапурі по-аджарськи' });
+  assert.deepEqual(parseTextCommand('Тифліс зняти зі стопу хачапурі'), { command: 'stopdel', args: 'хачапурі' });
+  assert.deepEqual(parseTextCommand('Тифліс кухня'), { command: 'kitchen', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс!'), { command: 'menu', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс шанс, що буде банкет'), { command: 'chance', args: 'що буде банкет' });
+  assert.equal(parseTextCommand('Тифліс як справи'), null);
+  assert.equal(parseTextCommand('я сьогодні в Тифліс хто'), null);
+  assert.equal(parseTextCommand('хто миє посуд'), null);
+  assert.equal(parseTextCommand(''), null);
+});
+
+test('formatWho answers «{name} {question}» with varied lines and links a chat member', () => {
+  const text = formatWho('миє посуд', { name: 'Оксана', tgId: 42 }, 'seed');
+  assert.match(text, /tg:\/\/user\?id=42/);
+  assert.match(text, /Оксана<\/a> миє посуд/);
+  const lines = new Set(Array.from({ length: 40 }, (_, index) => formatWho('миє посуд', 'Оксана', `seed${index}`).split('Оксана')[0]));
+  assert.ok(lines.size >= 4, 'several opening phrases');
+  assert.match(formatWho('x', { name: 'Ді<ма', tgId: 1 }, 's'), /Ді&lt;ма/);
+});
+
+test('chance and choice are stable for the day and ask for input when it is missing', () => {
+  assert.equal(formatChance('що буде банкет', 'a'), formatChance('що буде банкет', 'a'));
+  assert.match(formatChance('що буде банкет?', 'a'), /буде банкет, — <b>\d{1,3}%<\/b>/);
+  assert.match(formatChance('', 'a'), /Спитай/);
+  assert.deepEqual(splitChoice('борщ або харчо чи солянка, хінкалі!'), ['борщ', 'харчо', 'солянка', 'хінкалі']);
+  assert.match(formatChoice('борщ або харчо', 'a'), /<b>(борщ|харчо)<\/b>/);
+  assert.match(formatChoice('борщ', 'a'), /два варіанти/);
+});
+
+test('menu: every button leads to a section or an allowed action, and back to the main menu', () => {
+  const main = menuView('main');
+  assert.match(main.text, /Тифліс хто/);
+  for (const section of main.keyboard.flat()) {
+    assert.ok(parseMenuData(section.callback_data), section.callback_data);
+    const view = section.callback_data.startsWith('menu:') ? menuView(section.callback_data.slice(5)) : main;
+    for (const button of view.keyboard.flat()) {
+      assert.ok(parseMenuData(button.callback_data), button.callback_data);
+      assert.ok(button.callback_data.length <= 64);
+    }
+  }
+  assert.equal(parseMenuData('do:all'), null, 'nobody is called from a button');
+  assert.equal(parseMenuData('morakx_approve:1'), null);
+  assert.equal(menuView('nope').text, main.text);
+  assert.ok(COMMANDS.some((command) => command.command === 'menu'));
+  assert.match(HELP_TEXT, /Тифліс хто/);
 });

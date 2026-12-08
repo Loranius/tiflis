@@ -5,6 +5,12 @@ import {
   COMMANDS,
   dailyPick,
   type Department,
+  displayName,
+  formatChance,
+  formatChoice,
+  menuView,
+  parseMenuData,
+  parseTextCommand,
   escapeHtml,
   formatBest,
   formatBirthdays,
@@ -354,12 +360,63 @@ function normalizeQuestion(text: string): string {
   return (text || "").trim().toLowerCase().split(" ").filter(Boolean).join(" ");
 }
 
-/** «/who миє посуд» — one person from today's shift, the same answer all day for the same question. */
+/**
+ * «Тифліс хто миє посуд» — one person from everyone in the chat (as Iris does;
+ * owner, December 2026), the same answer all day for the same question.
+ */
 async function who(db: Db, chatId: number, question: string): Promise<string> {
   const date = kyivDateKey();
-  const names = (await today(db)).map((row) => row.name);
+  const members = (await chatMembers(db, chatId)).sort((left, right) => left.tgId - right.tgId);
   const seed = `${chatId}:${date}:${normalizeQuestion(question)}`;
-  return formatWho(question, dailyPick(names, seed), seed + ":line");
+  const member = dailyPick(members, seed);
+  return formatWho(question, member ? { name: displayName(member), tgId: member.tgId } : null, seed + ":line");
+}
+
+function sendMenu(chatId: number, section: string, replyTo?: number) {
+  const view = menuView(section);
+  return tg("sendMessage", {
+    chat_id: chatId,
+    text: view.text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    reply_markup: { inline_keyboard: view.keyboard },
+    ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
+  });
+}
+
+/** Answers that need no arguments: shared by commands and menu buttons. */
+async function simpleAnswer(db: Db, chatId: number, command: string, from: { id: number; first_name?: string; username?: string }): Promise<string | null> {
+  switch (command) {
+    case "help": return HELP_TEXT;
+    case "today": return formatToday(await today(db));
+    case "best": return await best(db, chatId);
+    case "horoscope": return await horoscopeFor(db, from);
+    case "birthdays": return await birthdays(db);
+    case "stop": return await stopList(db);
+    case "thanks": return await thanksTop(db, chatId);
+    case "notes": return await listNotes(db, chatId);
+    case "roles": return formatRoles(await chatMembers(db, chatId));
+    default: return null;
+  }
+}
+
+/** A press on the menu: a section is shown in place, an action is answered in the chat. */
+async function onCallback(db: Db, callback: Update) {
+  const chat = callback.message?.chat;
+  const action = parseMenuData(callback.data ?? "");
+  if (!chat || !action) return void await tg("answerCallbackQuery", { callback_query_id: callback.id });
+  const state = await ensureChat(db, chat);
+  if (!state.enabled) return void await tg("answerCallbackQuery", { callback_query_id: callback.id, text: "Я працюю лише в робочому чаті Тифлісу." });
+  await upsertMember(db, chat.id, callback.from);
+  if (action.kind === "menu") {
+    const view = menuView(action.value);
+    await tg("answerCallbackQuery", { callback_query_id: callback.id });
+    await tg("editMessageText", { chat_id: chat.id, message_id: callback.message.message_id, text: view.text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: view.keyboard } });
+    return;
+  }
+  await tg("answerCallbackQuery", { callback_query_id: callback.id });
+  const text = await simpleAnswer(db, chat.id, action.value, callback.from);
+  if (text) await send(chat.id, text, callback.message.message_id);
 }
 
 /**
@@ -546,7 +603,8 @@ async function onMessage(db: Db, message: Update) {
   }
 
   await me();
-  const parsed = parseCommand(text, botUsername);
+  // «/command», or — in an enabled chat — «Тифліс …» in plain text (like Iris).
+  const parsed = parseCommand(text, botUsername) ?? (state.enabled && message.from && !message.from.is_bot ? parseTextCommand(text) : null);
   if (state.enabled) {
     for (const user of message.new_chat_members ?? []) await welcome(db, chat.id, user);
   }
@@ -575,20 +633,22 @@ async function onMessage(db: Db, message: Update) {
   if (department) return await callDepartment(db, chat.id, department, caller, replyTo);
   switch (parsed.command) {
     case "start":
+    case "menu":
+      return void await sendMenu(chat.id, "main", replyTo);
     case "help":
-      return void await send(chat.id, HELP_TEXT, replyTo);
-    case "today": {
-      const rows = await today(db);
-      return void await send(chat.id, formatToday(rows), replyTo);
-    }
+    case "today":
     case "best":
-      return void await send(chat.id, await best(db, chat.id), replyTo);
     case "horoscope":
-      return void await send(chat.id, await horoscopeFor(db, message.from), replyTo);
     case "birthdays":
-      return void await send(chat.id, await birthdays(db), replyTo);
     case "stop":
-      return void await send(chat.id, await stopList(db), replyTo);
+    case "thanks":
+    case "notes":
+    case "roles":
+      return void await send(chat.id, await simpleAnswer(db, chat.id, parsed.command, message.from) as string, replyTo);
+    case "chance":
+      return void await send(chat.id, formatChance(parsed.args, `${chat.id}:${kyivDateKey()}:chance:${normalizeQuestion(parsed.args)}`), replyTo);
+    case "choose":
+      return void await send(chat.id, formatChoice(parsed.args, `${chat.id}:${kyivDateKey()}:choose:${normalizeQuestion(parsed.args)}`), replyTo);
     case "stopadd":
       return await changeStop(db, chat.id, "on", parsed.args, caller, replyTo);
     case "stopdel":
@@ -596,16 +656,10 @@ async function onMessage(db: Db, message: Update) {
       return await changeStop(db, chat.id, "off", parsed.args, caller, replyTo);
     case "who":
       return void await send(chat.id, await who(db, chat.id, parsed.args), replyTo);
-    case "thanks":
-      return void await send(chat.id, await thanksTop(db, chat.id), replyTo);
-    case "notes":
-      return void await send(chat.id, await listNotes(db, chat.id), replyTo);
     case "note":
       return await saveNote(db, chat.id, message, parsed.args);
     case "delnote":
       return await deleteNote(db, chat.id, message, parsed.args);
-    case "roles":
-      return void await send(chat.id, formatRoles(await chatMembers(db, chat.id)), replyTo);
     case "role":
       return await setRole(db, chat.id, message, parsed.args);
     case "enable":
@@ -628,6 +682,8 @@ const LEGACY_WEBHOOK_URL = SUPABASE_URL + "/functions/v1/quick-responder";
 
 function ownsUpdate(update: Update): boolean {
   if (update.my_chat_member) return true;
+  // Menu buttons («menu:…», «do:…») are ours; the approval buttons go on to quick-responder.
+  if (update.callback_query) return parseMenuData(update.callback_query.data ?? "") !== null;
   const type = update.message?.chat?.type;
   return type === "group" || type === "supergroup";
 }
@@ -740,6 +796,7 @@ Deno.serve(async (req: Request) => {
     const update: Update = JSON.parse(raw);
     if (!ownsUpdate(update)) await forwardToLegacy(raw);
     else if (update.my_chat_member) await onBotMembership(db, update);
+    else if (update.callback_query) await onCallback(db, update.callback_query);
     else if (update.message) await onMessage(db, update.message);
   } catch (error) {
     console.error("tiflis-telegram-bot failed", error);
