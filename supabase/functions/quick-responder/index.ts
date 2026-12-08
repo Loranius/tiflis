@@ -124,6 +124,15 @@ function timingSafeEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 
+/** True when x-cron-key matches the cron key kept in Vault (or a CRON_KEY secret, if one is set). */
+async function cronKeyOk(key: string): Promise<boolean> {
+  const envKey = Deno.env.get("CRON_KEY") ?? "";
+  if (envKey && timingSafeEqual(key, envKey)) return true;
+  const { data, error } = await db.rpc("tiflis_check_cron_key", { p_key: key });
+  if (error) console.error("cron key check failed:", error.message);
+  return data === true;
+}
+
 async function webhookSecret(): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`tiflis-telegram-webhook:${BOT_TOKEN}`));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -605,8 +614,10 @@ return json({ ok: false, error: String(e) }, 500);
 }
 
 // ── Cron-запити ───────────────────────────────────────────────────────────
-const CRON_KEY = Deno.env.get("CRON_KEY") ?? "";
-if (CRON_KEY && req.headers.get("x-cron-key") === CRON_KEY) {
+// pg_cron sends the key it reads from Vault; the database checks it
+// (tiflis_check_cron_key), so the value is never copied into a secret.
+const cronHeader = req.headers.get("x-cron-key") ?? "";
+if (cronHeader && await cronKeyOk(cronHeader)) {
 try {
 const body = await req.json();
 const { action } = body;
