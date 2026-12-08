@@ -11,6 +11,9 @@ import {
   menuView,
   parseMenuData,
   parseTextCommand,
+  parseKeyboardButton,
+  replyKeyboard,
+  KEYBOARD_TEXT,
   escapeHtml,
   formatBest,
   formatBirthdays,
@@ -384,6 +387,26 @@ function sendMenu(chatId: number, section: string, replyTo?: number) {
   });
 }
 
+/** The keyboard under the message field, with a short note. */
+function sendKeyboard(chatId: number, replyTo?: number) {
+  return tg("sendMessage", {
+    chat_id: chatId,
+    text: KEYBOARD_TEXT,
+    parse_mode: "HTML",
+    reply_markup: replyKeyboard(),
+    ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
+  });
+}
+
+function hideKeyboard(chatId: number, replyTo: number) {
+  return tg("sendMessage", {
+    chat_id: chatId,
+    text: "Клавіатуру сховано. Повернути — /menu або просто «Тифліс».",
+    reply_markup: { remove_keyboard: true },
+    reply_parameters: { message_id: replyTo, allow_sending_without_reply: true },
+  });
+}
+
 /** Answers that need no arguments: shared by commands and menu buttons. */
 async function simpleAnswer(db: Db, chatId: number, command: string, from: { id: number; first_name?: string; username?: string }): Promise<string | null> {
   switch (command) {
@@ -603,8 +626,9 @@ async function onMessage(db: Db, message: Update) {
   }
 
   await me();
-  // «/command», or — in an enabled chat — «Тифліс …» in plain text (like Iris).
-  const parsed = parseCommand(text, botUsername) ?? (state.enabled && message.from && !message.from.is_bot ? parseTextCommand(text) : null);
+  // «/command», or — in an enabled chat — a keyboard button or «Тифліс …» in plain text (like Iris).
+  const human = state.enabled && message.from && !message.from.is_bot;
+  const parsed = parseCommand(text, botUsername) ?? (human ? parseKeyboardButton(text) ?? parseTextCommand(text) : null);
   if (state.enabled) {
     for (const user of message.new_chat_members ?? []) await welcome(db, chat.id, user);
   }
@@ -634,7 +658,11 @@ async function onMessage(db: Db, message: Update) {
   switch (parsed.command) {
     case "start":
     case "menu":
+      return void await sendKeyboard(chat.id, replyTo);
+    case "sections":
       return void await sendMenu(chat.id, "main", replyTo);
+    case "hidekeyboard":
+      return void await hideKeyboard(chat.id, replyTo);
     case "help":
     case "today":
     case "best":

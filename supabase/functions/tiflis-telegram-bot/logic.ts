@@ -61,7 +61,7 @@ export const COMMANDS: Array<{ command: string; description: string }> = [
   { command: 'delnote', description: 'Видалити нотатку (адмін)' },
   { command: 'roles', description: 'Хто є хто' },
   { command: 'role', description: 'Призначити роль (адмін, відповіддю)' },
-  { command: 'menu', description: 'Меню з кнопками' },
+  { command: 'menu', description: 'Клавіатура з кнопками' },
   { command: 'help', description: 'Що я вмію' },
 ];
 
@@ -84,7 +84,7 @@ export const HELP_TEXT = [
   '/roles — хто є хто',
   '/role кухар — призначити роль (адмін, відповіддю на повідомлення людини; /role - прибрати)',
   '',
-  '/menu — меню з кнопками',
+  '/menu — клавіатура з кнопками під полем вводу',
   '',
   '💬 <b>Можна без «/»</b>, звертаючись на імʼя:',
   'Тифліс хто миє посуд · Тифліс гороскоп · Тифліс стоп · Тифліс стоп хачапурі · Тифліс зняти хачапурі',
@@ -665,4 +665,43 @@ export function parseMenuData(data: string): { kind: 'menu' | 'do'; value: strin
   if (kind === 'menu' && MENU[value]) return { kind, value };
   if (kind === 'do' && MENU_ACTIONS.includes(value)) return { kind, value };
   return null;
+}
+
+/* ─── The keyboard under the message field (like Iris; owner, December 2026) ─── */
+
+/**
+ * A press on one of these buttons sends its text to the chat as an ordinary
+ * message; the bot reads it back by the exact label. No button calls anyone.
+ */
+const KEYBOARD: Array<Array<[string, string]>> = [
+  [['🗓 Хто на зміні', 'today'], ['🏆 Найкращий', 'best']],
+  [['⛔ Стоп-лист', 'stop'], ['🔮 Гороскоп', 'horoscope']],
+  [['🎂 Днюхи', 'birthdays'], ['🙏 Топ подяк', 'thanks']],
+  [['🗒 Нотатки', 'notes'], ['👥 Хто є хто', 'roles']],
+  [['📋 Усі команди', 'sections']],
+  [['✖️ Сховати клавіатуру', 'hidekeyboard']],
+];
+
+const KEYBOARD_COMMANDS: Record<string, string> = Object.fromEntries(KEYBOARD.flat());
+
+export const KEYBOARD_TEXT = [
+  '🥟 <b>Клавіатура Тифлісу</b> — внизу, замість звичайної.',
+  '',
+  'Тисни кнопку — і я відповім. Або пиши на імʼя: <i>Тифліс хто миє посуд</i>.',
+  'Сховати — кнопкою «✖️ Сховати клавіатуру», повернути — /menu або просто «Тифліс».',
+].join(NL);
+
+export function replyKeyboard() {
+  return {
+    keyboard: KEYBOARD.map((row) => row.map(([text]) => ({ text }))),
+    resize_keyboard: true,
+    is_persistent: true,
+    input_field_placeholder: 'Тифліс хто…',
+  };
+}
+
+/** «🗓 Хто на зміні» (a press on the keyboard) → { command: 'today', args: '' }. */
+export function parseKeyboardButton(text: string): { command: string; args: string } | null {
+  const command = KEYBOARD_COMMANDS[(text || '').trim()];
+  return command ? { command, args: '' } : null;
 }

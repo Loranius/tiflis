@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  parseKeyboardButton,
+  MENU_ACTIONS,
+  replyKeyboard,
   chunk,
   dailyPick,
   formatBest,
@@ -276,4 +279,17 @@ test('menu: every button leads to a section or an allowed action, and back to th
   assert.equal(menuView('nope').text, main.text);
   assert.ok(COMMANDS.some((command) => command.command === 'menu'));
   assert.match(HELP_TEXT, /Тифліс хто/);
+});
+
+test('keyboard: every button is read back as a command, and nothing else is', () => {
+  const allowed = new Set([...MENU_ACTIONS, 'sections', 'hidekeyboard']);
+  const buttons = replyKeyboard().keyboard.flat();
+  assert.ok(buttons.length >= 8);
+  for (const button of buttons) {
+    const parsed = parseKeyboardButton(button.text);
+    assert.ok(parsed && allowed.has(parsed.command), button.text);
+  }
+  assert.deepEqual(parseKeyboardButton('  🗓 Хто на зміні '), { command: 'today', args: '' });
+  assert.equal(parseKeyboardButton('Хто на зміні'), null);
+  assert.equal(parseKeyboardButton('привіт'), null);
 });
