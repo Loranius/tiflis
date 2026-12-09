@@ -1,6 +1,6 @@
 import type { StaffRole, StaffUser } from '../types';
 
-export type PageKey = 'today' | 'schedule' | 'cash' | 'records' | 'menu' | 'training' | 'fun' | 'reserve' | 'staff' | 'duties' | 'handover' | 'admin';
+export type PageKey = 'today' | 'schedule' | 'cash' | 'records' | 'menu' | 'training' | 'fun' | 'reserve' | 'banquets' | 'staff' | 'duties' | 'handover' | 'admin';
 export type ActionKey =
   | 'editSchedule'
   | 'editOwnShift'
@@ -64,6 +64,14 @@ export const pages: Record<PageKey, PageAccess> = {
     title: 'Резерви',
     shortTitle: 'Резерви',
     roles: ['sysadmin', 'admin', 'waiter', 'hostess'],
+  },
+  banquets: {
+    path: '/banquets',
+    title: 'Банкети',
+    shortTitle: 'Банкети',
+    // Адмін складає банкетне меню разом із гостями (власник, грудень 2026).
+    // Має збігатися з ADMIN_ROLES у tiflis-banquet-api.
+    roles: ['sysadmin', 'admin'],
   },
   staff: {
     path: '/staff',

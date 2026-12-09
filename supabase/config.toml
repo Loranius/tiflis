@@ -59,3 +59,6 @@ verify_jwt = false
 
 [functions.tiflis-fun-api]
 verify_jwt = true
+
+[functions.tiflis-banquet-api]
+verify_jwt = true

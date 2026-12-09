@@ -17,6 +17,7 @@ import {
   loadStaffPage,
   loadTrainingPage,
   loadFunPage,
+  loadBanquetPage,
 } from './lib/pageLoaders';
 
 /**
@@ -43,6 +44,7 @@ const RecordsPage = instantLazy(loadRecordsPage, 'RecordsPage');
 const MenuPage = instantLazy(loadMenuPage, 'MenuPage');
 const TrainingPage = instantLazy(loadTrainingPage, 'TrainingPage');
 const FunPage = instantLazy(loadFunPage, 'FunPage');
+const BanquetPage = instantLazy(loadBanquetPage, 'BanquetPage');
 const ReservePage = instantLazy(loadReservePage, 'ReservePage');
 const StaffPage = instantLazy(loadStaffPage, 'StaffPage');
 const DutiesPage = instantLazy(loadDutiesPage, 'DutiesPage');
@@ -129,6 +131,7 @@ export default function App() {
           <Route path="/menu" element={<ProtectedPage page="menu"><MenuPage /></ProtectedPage>} />
           <Route path="/training" element={<ProtectedPage page="training"><TrainingPage /></ProtectedPage>} />
           <Route path="/fun" element={<ProtectedPage page="fun"><FunPage /></ProtectedPage>} />
+          <Route path="/banquets" element={<ProtectedPage page="banquets"><BanquetPage /></ProtectedPage>} />
           <Route path="/reserve" element={<ProtectedPage page="reserve"><ReservePage /></ProtectedPage>} />
           <Route path="/staff" element={<ProtectedPage page="staff"><StaffPage /></ProtectedPage>} />
           <Route path="/duties" element={<ProtectedPage page="duties"><DutiesPage /></ProtectedPage>} />
