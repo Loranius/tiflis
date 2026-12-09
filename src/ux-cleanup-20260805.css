@@ -1,5 +1,6 @@
 /* Final interface cleanup requested during the August practical UX pass. */
-.admin-tabs-v2>button:nth-child(5){display:none!important}
+/* «Права» stays hidden, as it has been since «Ролі в чаті» moved it to the fifth place; by name, so new tabs do not shift it. */
+.admin-tabs-v2>button[data-tab="permissions"]{display:none!important}
 
 /* Keep every route inside the real mobile viewport. */
 .workspace,

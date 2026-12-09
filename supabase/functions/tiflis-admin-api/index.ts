@@ -25,6 +25,7 @@ const ACTIONS = new Set([
   "admin_cleanup_notifications",
   "admin_scrub_linked_credentials",
   "admin_chat_roles",
+  "admin_presence",
   "admin_set_chat_role",
   "admin_remove_chat_member",
 ]);
@@ -112,6 +113,12 @@ function normalizeRole(value: string | null | undefined): string {
 function isAdmin(profile: StaffProfile): boolean {
   return profile.active && [normalizeRole(profile.role), normalizeRole(profile.role2)]
     .some((role) => ADMIN_ROLES.has(role));
+}
+
+/* Who is online is for the sysadmin only (owner, December 2026). */
+function isSysadmin(profile: StaffProfile): boolean {
+  return profile.active && (profile.legacy_user_id === "sysadmin"
+    || [normalizeRole(profile.role), normalizeRole(profile.role2)].includes("sysadmin"));
 }
 
 function cleanText(value: unknown, maxLength: number): string {
@@ -379,6 +386,13 @@ Deno.serve(async (req: Request) => {
       }
       await audit(admin, profile.legacy_user_id, actor, "linked_credentials_scrubbed", "users", `Знищено legacy-паролів пов’язаних акаунтів: ${scrubbed}`, null, { scrubbed });
       return json(req, { ok: true, scrubbed });
+    }
+
+    if (action === "admin_presence") {
+      if (!isSysadmin(profile)) return json(req, { ok: false, error: "Доступно лише сисадміну" }, 403);
+      const { data, error } = await admin.rpc("tiflis_presence_list");
+      if (error) throw error;
+      return json(req, { ok: true, now: new Date().toISOString(), people: data ?? [] });
     }
 
     if (action === "admin_chat_roles") {

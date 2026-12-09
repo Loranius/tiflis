@@ -16,17 +16,20 @@ import {
   Sparkles,
   UsersRound,
   UtensilsCrossed,
+  Wifi,
   X,
 } from 'lucide-react';
 import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
+import { useAuth } from '../auth/AuthProvider';
 import { ChatRolesPanel } from '../components/ChatRolesPanel';
+import { OnlinePanel } from '../components/OnlinePanel';
 import { RegistrationAdminPanel } from '../components/RegistrationAdminPanel';
 import { secureApi } from '../lib/secureApi';
 import './admin.css';
 
-type AdminTab = 'overview' | 'notice' | 'chat' | 'system' | 'permissions' | 'audit';
+type AdminTab = 'overview' | 'online' | 'notice' | 'chat' | 'system' | 'permissions' | 'audit';
 type Priority = 'low' | 'medium' | 'high' | 'critical';
 
 interface AdminMetrics {
@@ -163,6 +166,9 @@ function initialNotice(): NoticeEditor {
 }
 
 export function AdminPage() {
+  const { user } = useAuth();
+  // Who is online is the sysadmin's alone (owner, December 2026); the server checks it too.
+  const isSysadmin = user?.id === 'sysadmin' || user?.role === 'sysadmin' || user?.role2 === 'sysadmin';
   const [data, setData] = useState<AdminBootstrapResponse | null>(null);
   const [tab, setTab] = useState<AdminTab>('overview');
   const [config, setConfig] = useState<PortalConfig | null>(null);
@@ -294,6 +300,7 @@ export function AdminPage() {
 
   const tabs: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
     { key: 'overview', label: 'Огляд', icon: <Sparkles size={16} /> },
+    ...(isSysadmin ? [{ key: 'online' as AdminTab, label: 'Онлайн', icon: <Wifi size={16} /> }] : []),
     { key: 'notice', label: 'Оголошення', icon: <Megaphone size={16} /> },
     { key: 'chat', label: 'Ролі в чаті', icon: <Bot size={16} /> },
     { key: 'system', label: 'Система', icon: <ServerCog size={16} /> },
@@ -305,7 +312,7 @@ export function AdminPage() {
     <div className="admin-page-v2">
       <nav className="admin-tabs-v2" aria-label="Розділи управління">
         {tabs.map((item) => (
-          <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>
+          <button type="button" key={item.key} data-tab={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>
             {item.icon}{item.label}
           </button>
         ))}
@@ -370,6 +377,7 @@ export function AdminPage() {
       ) : null}
 
       {!loading && data && tab === 'chat' ? <ChatRolesPanel /> : null}
+      {!loading && data && tab === 'online' && isSysadmin ? <OnlinePanel /> : null}
 
       {!loading && data && config && tab === 'system' ? (
         <div className="admin-two-column-v2">

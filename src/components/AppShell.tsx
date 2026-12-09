@@ -35,6 +35,7 @@ import { playDialogEnter, spring, useFirstTime } from '../lib/motion';
 import { useAuth } from '../auth/AuthProvider';
 import { accessiblePages, isTrainee, pages, type PageKey } from '../lib/acl';
 import { prefetchPage, preloadPage } from '../lib/pageLoaders';
+import { usePresencePing } from '../lib/presence';
 import tiflisLogo from '../assets/brand/tiflis-wordmark-gold.png';
 
 const icons: Record<PageKey, LucideIcon> = {
@@ -221,6 +222,7 @@ export const AppShell = memo(function AppShell() {
   // itself: code chunks first (cheap, same origin), then the first data of the
   // busiest modules, one request at a time. Skipped on «save data».
   const userId = user?.id || '';
+  usePresencePing(userId);
   useEffect(() => {
     warmUserId = userId;
     if (!userId) return;
