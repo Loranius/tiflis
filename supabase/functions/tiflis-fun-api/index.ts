@@ -171,7 +171,9 @@ async function santaView(db: Db, me: string, isAdmin: boolean) {
   return {
     round,
     me: mine ? { joined: mine.joined, wish: mine.wish, spun: Boolean(mine.revealed_at) } : null,
-    players: joined.map((player) => ({ ...toPerson(player.user_id), spun: Boolean(player.revealed_at) })).sort(sortByName),
+    // No per-player «has spun» mark: next to the shrinking wheel it would show
+    // who drew whom. Only the total is shared.
+    players: joined.map((player) => toPerson(player.user_id)).sort(sortByName),
     declined: declined.map((player) => toPerson(player.user_id)).sort(sortByName),
     waiting: round.status === "open" ? waiting.sort(sortByName) : [],
     wheel: wheel.sort(sortByName),

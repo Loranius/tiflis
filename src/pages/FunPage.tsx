@@ -33,7 +33,7 @@ interface Round {
 interface SantaView {
   round: Round | null;
   me?: { joined: boolean; wish: string; spun: boolean } | null;
-  players?: Array<Person & { spun: boolean }>;
+  players?: Person[];
   declined?: Person[];
   waiting?: Person[];
   wheel?: Person[];
@@ -448,18 +448,7 @@ function Draw({ santa, busy, onSpin, onApply, onRun }: {
 
       {/* Who is still on the wheel; a player about to spin sees them on the wheel itself. */}
       {!finished && !(me?.joined && !me.spun) ? <PeopleRow title="Ще на колесі" people={santa.wheel ?? []} /> : null}
-      <section className="fun-people" aria-label="Учасники">
-        <h3>Учасники <span>{total}</span></h3>
-        <ul>
-          {players.map((person) => (
-            <li key={person.id} className={person.spun ? 'is-done' : ''} title={person.spun ? 'Уже крутнув колесо' : 'Ще не крутив'}>
-              <Avatar person={person} size="s" />
-              <span>{person.name}</span>
-              {person.spun ? <Check size={14} aria-label="крутнув" /> : null}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <PeopleRow title="Учасники" people={players} />
 
       {santa.canManage ? (
         <section className="fun-card fun-admin" aria-label="Керування грою">

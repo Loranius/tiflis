@@ -139,8 +139,6 @@ p.fun-card.fun-muted { font-size: 14.5px; }
   color: var(--t-text);
 }
 .fun-people li > span:not(.fun-avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fun-people li.is-done { color: var(--t-text-2); }
-.fun-people li.is-done svg { color: var(--t-up); flex: none; }
 
 .fun-avatar {
   flex: none;
