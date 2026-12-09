@@ -11,6 +11,7 @@ import {
   LogOut,
   MessageSquarePlus,
   MoreHorizontal,
+  PartyPopper,
   Settings,
   Soup,
   Trophy,
@@ -42,6 +43,7 @@ const icons: Record<PageKey, LucideIcon> = {
   records: Trophy,
   menu: Soup,
   training: GraduationCap,
+  fun: PartyPopper,
   reserve: ClipboardList,
   staff: Users,
   duties: ClipboardCheck,
@@ -74,6 +76,7 @@ const legacyDesktopOrder: PageKey[] = [
   'training',
   'reserve',
   'duties',
+  'fun',
   'handover',
   'admin',
 ];

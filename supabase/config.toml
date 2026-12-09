@@ -56,3 +56,6 @@ verify_jwt = false
 # Older bot function: forwarded updates (webhook secret) and cron jobs (x-cron-key).
 [functions.quick-responder]
 verify_jwt = false
+
+[functions.tiflis-fun-api]
+verify_jwt = true

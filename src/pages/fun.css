@@ -1,0 +1,263 @@
+/* «Розваги» → Таємний Санта. Built on the menu's pieces (menu-v3.css):
+   charcoal surfaces, gold only for the action, the wheel's pointer and the result. */
+
+.fun { max-width: 640px; }
+
+.fun-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fun-head h2 { font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; color: var(--t-text); }
+.fun-head p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--t-text-2); }
+.fun-head-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--t-radius-m);
+  background: var(--t-gold-tint);
+  color: var(--t-gold);
+}
+
+.fun-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--t-radius-l);
+  background: var(--t-surface);
+  color: var(--t-text);
+}
+.fun-card h3 { font-size: 16px; font-weight: 600; }
+
+.fun-muted { font-size: 13.5px; line-height: 1.45; color: var(--t-text-2); }
+p.fun-card.fun-muted { font-size: 14.5px; }
+
+.fun-note {
+  font-size: 14.5px;
+  line-height: 1.5;
+  white-space: pre-line;
+  background: var(--t-gold-wash);
+}
+
+/* ---- how it works ---- */
+
+.fun-steps ol { display: flex; flex-direction: column; gap: 10px; counter-reset: fun-step; }
+.fun-steps li {
+  position: relative;
+  padding-left: 36px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--t-text-2);
+  counter-increment: fun-step;
+}
+.fun-steps li b { color: var(--t-text); font-weight: 600; }
+.fun-steps li::before {
+  content: counter(fun-step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--t-surface-3);
+  color: var(--t-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- forms ---- */
+
+.fun-form label,
+.fun-wish { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--t-text-2); }
+.fun-form small,
+.fun-wish small { color: var(--t-text-3); font-size: 12.5px; }
+.fun-form input,
+.fun-form textarea,
+.fun-wish textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--t-line-strong);
+  border-radius: var(--t-radius-m);
+  background: var(--t-surface-2);
+  color: var(--t-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: vertical;
+  caret-color: var(--t-gold);
+}
+.fun-form input { min-height: 48px; }
+.fun-form input:focus,
+.fun-form textarea:focus,
+.fun-wish textarea:focus { outline: none; border-color: var(--t-gold); }
+.fun-form ::placeholder,
+.fun-wish ::placeholder { color: var(--t-text-3); }
+.fun-wish .mv3-secondary { align-self: flex-start; min-height: 44px; }
+
+/* ---- my answer ---- */
+
+.fun-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fun-choice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border: 1px solid var(--t-line-strong);
+  border-radius: var(--t-radius-m);
+  background: var(--t-surface-2);
+  color: var(--t-text);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 160ms var(--t-ease-out);
+}
+.fun-choice button:active:not(:disabled) { transform: scale(0.97); }
+.fun-choice button.is-on { border-color: var(--t-gold); background: var(--t-gold); color: var(--t-on-gold); }
+.fun-choice button.is-on.is-no { border-color: var(--t-line-strong); background: var(--t-surface-3); color: var(--t-text); }
+
+/* ---- people ---- */
+
+.fun-people { display: flex; flex-direction: column; gap: 10px; }
+.fun-people h3 { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 600; color: var(--t-text); }
+.fun-people h3 span { font-size: 13px; font-weight: 500; color: var(--t-text-3); font-variant-numeric: tabular-nums; }
+.fun-people ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.fun-people li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 12px 4px 4px;
+  border-radius: var(--t-radius-pill, 999px);
+  background: var(--t-surface);
+  font-size: 14px;
+  color: var(--t-text);
+}
+.fun-people li > span:not(.fun-avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fun-people li.is-done { color: var(--t-text-2); }
+.fun-people li.is-done svg { color: var(--t-up); flex: none; }
+
+.fun-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--t-surface-3);
+  color: var(--t-text-2);
+}
+.fun-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fun-avatar b { font-weight: 700; }
+.fun-avatar.is-s { width: 28px; height: 28px; font-size: 11px; }
+.fun-avatar.is-m { width: 40px; height: 40px; font-size: 14px; }
+.fun-avatar.is-l { width: 112px; height: 112px; font-size: 34px; box-shadow: 0 0 0 3px var(--t-surface), 0 0 0 5px var(--t-gold); }
+
+/* ---- progress ---- */
+
+.fun-progress > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.fun-progress strong { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fun-progress span { font-size: 13.5px; line-height: 1.45; color: var(--t-text-2); }
+
+/* ---- the wheel ---- */
+
+.fun-draw { align-items: center; text-align: center; padding: 20px 16px; }
+
+.fun-wheel {
+  position: relative;
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  margin-top: 10px;
+}
+.fun-wheel > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--t-surface-2), 0 0 0 5px var(--t-line-strong), 0 14px 32px rgba(0, 0, 0, 0.45);
+  transition-property: transform;
+  /* A fast start that eases out for a long time, as a real wheel settles. */
+  transition-timing-function: cubic-bezier(0.12, 0.72, 0.08, 1);
+  will-change: transform;
+}
+.fun-wheel > svg text { font-family: var(--t-font); }
+.fun-wheel-pointer {
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-top: 24px solid var(--t-gold);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+}
+.fun-wheel-hub {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  place-items: center;
+  width: 32%;
+  height: 32%;
+  color: var(--t-gold);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.fun-spin-button { width: min(100%, 340px); }
+.fun-spin-icon { animation: fun-rotate 0.9s linear infinite; }
+@keyframes fun-rotate { to { transform: rotate(360deg); } }
+
+/* ---- the result ---- */
+
+.fun-result { align-items: center; text-align: center; padding: 24px 18px; gap: 8px; }
+.fun-result-lead { font-size: 14px; color: var(--t-text-2); margin-bottom: 8px; }
+.fun-result h3 { margin-top: 10px; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.fun-result-role { font-size: 14px; color: var(--t-gold); font-weight: 600; }
+.fun-result blockquote {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin: 10px 0 4px;
+  padding: 12px 14px;
+  border-radius: var(--t-radius-m);
+  background: var(--t-surface-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: pre-line;
+}
+.fun-result blockquote span { font-size: 12.5px; color: var(--t-text-3); }
+
+.fun-result.is-fresh > * { animation: fun-reveal 0.5s var(--t-ease-out) both; }
+.fun-result.is-fresh > :nth-child(2) { animation-name: fun-pop; animation-delay: 0.05s; }
+.fun-result.is-fresh > :nth-child(n + 3) { animation-delay: 0.18s; }
+@keyframes fun-reveal { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fun-pop { from { opacity: 0; transform: scale(0.6); filter: blur(6px); } }
+
+/* ---- admin ---- */
+
+.fun-admin { border: 1px dashed var(--t-line-strong); background: transparent; }
+.fun-admin .fun-form { padding: 0; background: none; }
+.fun-admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.fun-danger-link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--t-down);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fun-wheel > svg { transition: none !important; }
+  .fun-result.is-fresh > * { animation: none; }
+}
