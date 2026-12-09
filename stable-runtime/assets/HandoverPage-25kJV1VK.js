@@ -1,1 +1,0 @@
-import{o as e,t}from"./react-vendor-B4jt6gEV.js";var n=t();function r(){return(0,n.jsx)(e,{to:`/duties?tab=handover`,replace:!0})}export{r as HandoverPage};
