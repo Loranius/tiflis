@@ -134,7 +134,7 @@ async function liveRound(db: Db): Promise<Round | null> {
  */
 async function santaView(db: Db, me: string, isAdmin: boolean) {
   const round = await liveRound(db);
-  if (!round) return { round: null };
+  if (!round) return { round: null, canManage: isAdmin };
 
   const [playersResult, usersResult] = await Promise.all([
     db.from("fun_santa_players").select("user_id,joined,wish,receiver_id,revealed_at").eq("round_id", round.id),
