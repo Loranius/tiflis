@@ -4,7 +4,7 @@
 .online-panel__summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .online-panel__summary > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: rgba(255,255,255,.015); }
 .online-panel__summary b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.online-panel__summary b.is-online { color: #7dc593; }
+.online-panel__summary b.is-online { color: var(--green); }
 .online-panel__summary span { color: var(--muted); font-size: 12.5px; }
 
 .online-panel__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
@@ -32,9 +32,9 @@
 
 .online-panel__avatar { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); color: var(--muted); font-size: 13px; font-weight: 800; }
 .online-panel__avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.online-panel__avatar i { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border: 2px solid var(--surface, #1f1f1e); border-radius: 50%; background: #5d5a55; }
-.online-panel__row.is-online .online-panel__avatar i { background: #7dc593; }
-.online-panel__row.is-today .online-panel__avatar i { background: #c9b46f; }
+.online-panel__avatar i { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border: 2px solid var(--surface, #1f1f1e); border-radius: 50%; background: var(--muted); }
+.online-panel__row.is-online .online-panel__avatar i { background: var(--green); }
+.online-panel__row.is-today .online-panel__avatar i { background: var(--gold); }
 
 .online-panel__who { display: grid; gap: 1px; min-width: 0; }
 .online-panel__who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
@@ -42,7 +42,7 @@
 
 .online-panel__when { display: grid; justify-items: end; gap: 2px; text-align: right; }
 .online-panel__when b { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; white-space: nowrap; }
-.online-panel__when b.is-online { color: #7dc593; }
+.online-panel__when b.is-online { color: var(--green); }
 .online-panel__when b.is-never { color: var(--muted); font-weight: 600; }
 .online-panel__when small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 

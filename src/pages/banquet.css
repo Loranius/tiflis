@@ -325,6 +325,7 @@
 .bq-line-sum { grid-area: sum; font-size: 15px; font-weight: 700; }
 
 .bq-per-guest {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -339,6 +340,8 @@
   font-weight: 600;
 }
 
+.bq-per-guest::after { content: ""; position: absolute; inset: -7px -2px; } /* 44px hit area, 30px pill */
+
 .bq-stepper {
   display: inline-flex;
   align-items: center;
@@ -346,10 +349,10 @@
   border-radius: var(--t-radius-s);
   background: var(--t-surface-2);
 }
-.bq-stepper button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: var(--t-text-2); }
+.bq-stepper button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--t-text-2); }
 .bq-stepper input {
   width: 44px;
-  height: 40px;
+  height: 44px;
   border: 0;
   background: none;
   color: var(--t-text);
