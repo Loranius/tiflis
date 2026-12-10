@@ -1,6 +1,6 @@
 -- Waiter reminders move to 21:00 Kyiv, the evening before:
 --  • breakfast shift (СН, СН/Б) — as before, now in the evening;
---  • Monday evening — everyone's reminder about Tuesday's shift handover.
+--  • Monday evening — reminder about Tuesday's shift handover for waiters on shift.
 begin;
 
 create table if not exists public.handover_reminder_deliveries (

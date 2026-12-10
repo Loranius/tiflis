@@ -4,8 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // Evening job (pg_cron → pg_net → this function) at 21:00 Kyiv:
 //  • every waiter whose shift tomorrow is a breakfast shift (СН or СН/Б) gets
 //    a Telegram reminder;
-//  • on Monday evening every waiter gets a reminder about tomorrow's (Tuesday)
-//    shift handover, with the number of handover duties assigned to them.
+//  • on Monday evening every waiter who works on Tuesday gets a reminder about
+//    the shift handover, with the number of handover duties assigned to them.
 // pg_cron fires at 18:00 and 19:00 UTC; the function only acts when it is the
 // 21 o'clock hour in Kyiv, so the reminder keeps its local time across the
 // summer-time switch.
@@ -22,6 +22,8 @@ const TIME_ZONE = "Europe/Kyiv";
 const REMINDER_HOUR = 21;
 const HANDOVER_WEEKDAY = 2; // Tuesday: the handover plan is always for a Tuesday
 const BREAKFAST_SHIFTS = new Set(["СН", "СН/Б"]);
+// Not working that day — the same set the duty planner uses to pick working waiters.
+const OFF_WAITER_SHIFTS = new Set(["Х", "О", "С", "С/Б"]);
 
 type UserRow = {
   id: string;
@@ -136,14 +138,23 @@ async function sendTelegram(destination: number | string, text: string): Promise
   }
 }
 
-/** Monday evening: every waiter (not only those on shift) hears about Tuesday's handover. */
+/** Monday evening: every waiter on Tuesday's schedule hears about the handover. */
 async function sendHandoverReminders(admin: UntypedSupabaseClient, users: UserRow[], shiftDate: string, dryRun: boolean) {
-  const [assignmentsResult, deliveredResult] = await Promise.all([
+  const [scheduleResult, assignmentsResult, deliveredResult] = await Promise.all([
+    admin.from("schedule").select("user_id,shift").eq("date", shiftDate).not("shift", "is", null),
     admin.from("ops_duty_plan_assignments").select("assignee_id").eq("plan_type", "handover").eq("work_date", shiftDate),
     admin.from("handover_reminder_deliveries").select("user_id").eq("shift_date", shiftDate).eq("delivered", true),
   ]);
+  if (scheduleResult.error) throw scheduleResult.error;
   if (assignmentsResult.error) throw assignmentsResult.error;
   if (deliveredResult.error) throw deliveredResult.error;
+
+  const working = new Set(((scheduleResult.data ?? []) as { user_id: string; shift: string | null }[])
+    .filter((row) => {
+      const shift = String(row.shift ?? "").trim();
+      return Boolean(shift) && !OFF_WAITER_SHIFTS.has(shift);
+    })
+    .map((row) => String(row.user_id)));
 
   const duties = new Map<string, number>();
   for (const row of (assignmentsResult.data ?? []) as { assignee_id: string | null }[]) {
@@ -156,7 +167,7 @@ async function sendHandoverReminders(admin: UntypedSupabaseClient, users: UserRo
   let alreadySent = 0;
   const preview: { userId: string; duties: number }[] = [];
   for (const user of users) {
-    if (user.fired === true || !isWaiter(user)) continue;
+    if (user.fired === true || !isWaiter(user) || !working.has(user.id)) continue;
     if (alreadyDelivered.has(user.id)) {
       alreadySent += 1;
       continue;
