@@ -24,6 +24,7 @@ import {
   formatThanksTop,
   formatWelcome,
   formatWho,
+  isFreshAbsence,
   isThanks,
   MONTHS_NOMINATIVE,
   parseHashtagNote,
@@ -40,6 +41,8 @@ import {
   normalizeRole,
   parseCommand,
   parseRoleArg,
+  redactToken,
+  retryDelayMs,
   ROLE_LABELS,
   type RoleKey,
   zodiacSign,
@@ -134,13 +137,37 @@ function kyivDateKey(now = new Date()): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-async function tg<T = unknown>(method: string, payload: Record<string, unknown> = {}): Promise<{ ok: boolean; result?: T; description?: string }> {
-  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  return await response.json().catch(() => ({ ok: false, description: `HTTP ${response.status}` }));
+type TgResult<T> = { ok: boolean; result?: T; description?: string; error_code?: number; parameters?: { retry_after?: number } };
+
+/** Longest wait for Telegram's «Too Many Requests» before one retry: the webhook must still answer in time. */
+const RETRY_CAP_MS = 4000;
+/** Methods whose failure means a message or menu did not reach people: logged. */
+const LOGGED_METHODS = new Set(["sendMessage", "sendPhoto", "editMessageText", "deleteMessage", "setMyCommands", "setWebhook", "answerCallbackQuery"]);
+
+async function tgOnce<T>(method: string, payload: Record<string, unknown>): Promise<TgResult<T>> {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return await response.json().catch(() => ({ ok: false, description: `HTTP ${response.status}` }));
+  } catch (error) {
+    // A network error names the request URL, and with it the token.
+    return { ok: false, description: redactToken(String(error), BOT_TOKEN) };
+  }
+}
+
+async function tg<T = unknown>(method: string, payload: Record<string, unknown> = {}): Promise<TgResult<T>> {
+  let result = await tgOnce<T>(method, payload);
+  const wait = retryDelayMs(result, RETRY_CAP_MS);
+  if (wait !== null) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    result = await tgOnce<T>(method, payload);
+  }
+  // Only Telegram's code and reason: never the message text or the token.
+  if (!result.ok && LOGGED_METHODS.has(method)) console.error(`telegram ${method} failed`, result.error_code ?? "", redactToken(result.description ?? "", BOT_TOKEN));
+  return result;
 }
 
 function send(chatId: number, text: string, replyTo?: number) {
@@ -214,14 +241,30 @@ async function chatMembers(db: Db, chatId: number): Promise<Member[]> {
   const { data } = await db.from("telegram_chat_members").select("chat_id,tg_id,username,first_name,last_name,manual_role,left_at").eq("chat_id", chatId);
   const rows = new Map(((data ?? []) as MemberRow[]).map((row) => [Number(row.tg_id), row]));
 
-  const unknown = [...byTg.keys()].filter((id) => !rows.has(id));
+  // People Telegram said are not here are trusted for a day (telegram_member_checks), so
+  // each command does not ask about the same absent colleagues again.
+  const now = new Date();
+  const { data: marks } = await db.from("telegram_member_checks").select("tg_id,absent_at").eq("chat_id", chatId);
+  const absent = new Set(((marks ?? []) as Array<{ tg_id: number; absent_at: string }>)
+    .filter((mark) => isFreshAbsence(mark.absent_at, now))
+    .map((mark) => Number(mark.tg_id)));
+  const unknown = [...byTg.keys()].filter((id) => !rows.has(id) && !absent.has(id));
   const checks = await Promise.all(unknown.map(async (id) => ({ id, result: await tg<{ status: string; user: { id: number; username?: string; first_name?: string; last_name?: string } }>("getChatMember", { chat_id: chatId, user_id: id }) })));
+  const absentNow: number[] = [];
   for (const { id, result } of checks) {
-    if (!result.ok || !result.result || !MEMBER_STATUSES.has(result.result.status)) continue;
+    if (!result.ok || !result.result || !MEMBER_STATUSES.has(result.result.status)) {
+      // A network failure is not an answer: ask again next time.
+      if (result.ok || result.error_code === 400) absentNow.push(id);
+      continue;
+    }
     const user = result.result.user;
     const row: MemberRow = { chat_id: chatId, tg_id: id, username: user.username ?? null, first_name: user.first_name ?? "", last_name: user.last_name ?? null, manual_role: null, left_at: null };
     rows.set(id, row);
     await db.from("telegram_chat_members").upsert({ chat_id: chatId, tg_id: id, username: row.username, first_name: row.first_name, last_name: row.last_name }, { onConflict: "chat_id,tg_id" });
+  }
+
+  if (absentNow.length) {
+    await db.from("telegram_member_checks").upsert(absentNow.map((id) => ({ chat_id: chatId, tg_id: id, absent_at: now.toISOString() })), { onConflict: "chat_id,tg_id" });
   }
 
   return [...rows.values()]
@@ -698,8 +741,24 @@ async function forwardToLegacy(raw: string) {
     });
     if (!response.ok) console.error("legacy webhook answered", response.status);
   } catch (error) {
-    console.error("legacy webhook unreachable", error);
+    console.error("legacy webhook unreachable", redactToken(String(error), BOT_TOKEN));
   }
+}
+
+/**
+ * Telegram resends an update it thinks was lost (a slow answer, a dropped
+ * connection). The first delivery is recorded; a repeat is skipped, so nobody
+ * gets the same answer twice. On a database error the update is handled anyway.
+ */
+async function firstDelivery(db: Db, updateId: number): Promise<boolean> {
+  const { error } = await db.from("telegram_processed_updates").insert({ update_id: updateId });
+  if (error?.code === "23505") return false;
+  if (error) console.error("update dedup failed", error.code ?? "", error.message ?? "");
+  // Now and then, forget updates older than two days.
+  if (updateId % 50 === 0) {
+    await db.from("telegram_processed_updates").delete().lt("created_at", new Date(Date.now() - 2 * 86_400_000).toISOString());
+  }
+  return true;
 }
 
 /** Hands the webhook back to the older function (rollback). */
@@ -800,12 +859,14 @@ Deno.serve(async (req: Request) => {
   try {
     const raw = await req.text();
     const update: Update = JSON.parse(raw);
+    if (Number.isSafeInteger(update.update_id) && !(await firstDelivery(db, update.update_id))) return json({ ok: true });
     if (!ownsUpdate(update)) await forwardToLegacy(raw);
     else if (update.my_chat_member) await onBotMembership(db, update);
     else if (update.callback_query) await onCallback(db, update.callback_query);
     else if (update.message) await onMessage(db, update.message);
   } catch (error) {
-    console.error("tiflis-telegram-bot failed", error);
+    const detail = error instanceof Error ? error.stack ?? `${error.name}: ${error.message}` : String(error);
+    console.error("tiflis-telegram-bot failed", redactToken(detail, BOT_TOKEN));
   }
   // Always 200: Telegram would otherwise retry the same update.
   return json({ ok: true });

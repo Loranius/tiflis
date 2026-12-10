@@ -644,3 +644,31 @@ export function parseKeyboardButton(text: string): { command: string; args: stri
   const command = KEYBOARD_COMMANDS[(text || '').trim()];
   return command ? { command, args: '' } : null;
 }
+
+/* ─── Reliability (Telegram limits, retries, logs; December 2026) ─── */
+
+/**
+ * How long to wait before one retry: only for Telegram's «Too Many Requests»
+ * (429), as long as it asks but no longer than `capMs`, so the webhook still
+ * answers in time. null means do not retry.
+ */
+export function retryDelayMs(result: { ok?: boolean; error_code?: number; parameters?: { retry_after?: number } }, capMs: number): number | null {
+  if (result.ok || result.error_code !== 429) return null;
+  const seconds = Number(result.parameters?.retry_after ?? 1);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  const wait = Math.ceil(seconds * 1000);
+  return wait <= capMs ? wait : null;
+}
+
+/** Hides the bot token in anything that goes to the logs (error texts carry request URLs). */
+export function redactToken(text: string, token: string): string {
+  if (!token) return text;
+  return String(text ?? '').replaceAll(token, '***');
+}
+
+/** A «not in this chat» mark younger than `hours` is trusted; an older one is checked again. */
+export function isFreshAbsence(absentAt: string | null | undefined, now: Date, hours = 24): boolean {
+  if (!absentAt) return false;
+  const at = Date.parse(absentAt);
+  return Number.isFinite(at) && now.getTime() - at < hours * 3_600_000;
+}

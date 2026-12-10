@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  retryDelayMs,
+  redactToken,
+  isFreshAbsence,
   parseKeyboardButton,
   MENU_ACTIONS,
   replyKeyboard,
@@ -281,4 +284,26 @@ test('keyboard: every button is read back as a command, and nothing else is', ()
   // An old keyboard still on someone's screen: the removed stop button brings the new keyboard.
   assert.deepEqual(parseKeyboardButton('⛔ Стоп-лист'), { command: 'menu', args: '' });
   assert.ok(!buttons.some((button) => button.text.includes('Стоп')));
+});
+
+test('retryDelayMs waits only for 429, within the cap', () => {
+  assert.equal(retryDelayMs({ ok: true }, 5000), null);
+  assert.equal(retryDelayMs({ ok: false, error_code: 400 }, 5000), null);
+  assert.equal(retryDelayMs({ ok: false, error_code: 429, parameters: { retry_after: 3 } }, 5000), 3000);
+  assert.equal(retryDelayMs({ ok: false, error_code: 429 }, 5000), 1000);
+  assert.equal(retryDelayMs({ ok: false, error_code: 429, parameters: { retry_after: 30 } }, 5000), null);
+});
+
+test('redactToken hides the token in request URLs', () => {
+  const token = '123456:ABC-def_ghi';
+  assert.equal(redactToken('error sending request for url (https://api.telegram.org/bot123456:ABC-def_ghi/sendMessage)', token), 'error sending request for url (https://api.telegram.org/bot***/sendMessage)');
+  assert.equal(redactToken('plain', ''), 'plain');
+});
+
+test('isFreshAbsence trusts a mark for a day', () => {
+  const now = new Date('2026-12-10T12:00:00Z');
+  assert.equal(isFreshAbsence('2026-12-10T01:00:00Z', now), true);
+  assert.equal(isFreshAbsence('2026-12-09T11:00:00Z', now), false);
+  assert.equal(isFreshAbsence(null, now), false);
+  assert.equal(isFreshAbsence('not a date', now), false);
 });
