@@ -15,7 +15,10 @@
 .online-panel__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .online-panel__row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; }
 .online-panel__row:nth-child(odd) { background: rgba(255,255,255,.02); }
-.online-panel__row.is-never { opacity: .6; }
+/* Never-seen rows recede through the muted name colour and a greyscale photo —
+   not row opacity, which pushed the muted text below 4.5:1. */
+.online-panel__row.is-never .online-panel__who strong { color: var(--muted); font-weight: 600; }
+.online-panel__row.is-never .online-panel__avatar img { filter: grayscale(1) brightness(.8); }
 
 .online-panel__avatar { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); color: var(--muted); font-size: 13px; font-weight: 800; }
 .online-panel__avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
