@@ -3,9 +3,9 @@
 
 .online-panel__summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .online-panel__summary > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: rgba(255,255,255,.015); }
-.online-panel__summary b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.online-panel__summary b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .online-panel__summary b.is-online { color: #7dc593; }
-.online-panel__summary span { color: var(--muted); font-size: 12px; }
+.online-panel__summary span { color: var(--muted); font-size: 12.5px; }
 
 .online-panel__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .online-panel__search { min-width: min(240px, 100%); height: 44px; cursor: text; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: 99px; color: var(--muted); }
@@ -14,6 +14,12 @@
    on this phone-first screen they get the full 44px. */
 .online-panel .chat-roles__filters button,
 .online-panel .admin-compact-action-v2 { min-height: 44px; }
+/* Type: the shared chips (11px) and compact button (9px) are below the
+   DESIGN.md caption size; here they read at label/caption size. */
+.online-panel .chat-roles__filters button { font-size: 12.5px; }
+.online-panel .chat-roles__filters b { font-size: 11px; }
+.online-panel .admin-compact-action-v2 { font-size: 13px; }
+.online-panel .admin-footnote-v2 { font-size: 12px; line-height: 1.45; }
 .online-panel__search:focus-within { border-color: rgba(215,182,108,.55); }
 
 .online-panel__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -38,15 +44,13 @@
 .online-panel__when b { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .online-panel__when b.is-online { color: #7dc593; }
 .online-panel__when b.is-never { color: var(--muted); font-weight: 600; }
-.online-panel__when small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.online-panel__when small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 
 .online-panel__spin { animation: online-panel-spin 0.9s linear infinite; }
 @keyframes online-panel-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .online-panel__spin { animation: none; } }
 
 @media (max-width: 560px) {
-  .online-panel__summary b { font-size: 20px; }
-  .online-panel__summary span { font-size: 11px; }
   .online-panel__row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; padding: 8px 6px; }
   .online-panel__avatar { width: 36px; height: 36px; }
 }
