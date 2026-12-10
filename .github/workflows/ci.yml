@@ -36,24 +36,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-fund
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Check every Edge Function
-        run: |
-          set -euo pipefail
-          count=0
-          for file in supabase/functions/*/index.ts; do
-            echo "::group::Deno check $file"
-            deno check --node-modules-dir=auto --minimum-dependency-age=0 "$file"
-            echo "::endgroup::"
-            count=$((count + 1))
-          done
-          test "$count" -gt 0
-          echo "Checked $count Edge Functions."
-
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
@@ -71,3 +53,25 @@ jobs:
 
       - name: Smoke-test built portal
         run: npm run smoke:dist
+
+      # Edge Functions last: `deno check --node-modules-dir=auto` reinstalls the
+      # packages from package.json into node_modules at their newest versions,
+      # so anything after it would no longer build what package-lock.json pins
+      # (and what the stable runtime workflow ships).
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check every Edge Function
+        run: |
+          set -euo pipefail
+          count=0
+          for file in supabase/functions/*/index.ts; do
+            echo "::group::Deno check $file"
+            deno check --node-modules-dir=auto --minimum-dependency-age=0 "$file"
+            echo "::endgroup::"
+            count=$((count + 1))
+          done
+          test "$count" -gt 0
+          echo "Checked $count Edge Functions."
