@@ -9,8 +9,7 @@ import {
   formatBest,
   formatBirthdays,
   formatRoles,
-  formatStop,
-  formatStopChange,
+  formatLunch,
   formatNotes,
   formatThanksTop,
   formatWelcome,
@@ -25,7 +24,6 @@ import {
   parseHashtagNote,
   parseNoteArgs,
   parseNoteName,
-  matchMenuItems,
   formatToday,
   HELP_TEXT,
   COMMANDS,
@@ -103,8 +101,6 @@ test('zodiac from the portal field or the birthday', () => {
 test('friendly empty answers, escaping and no money', () => {
   assert.match(formatBest(null), /нікого|немає/i);
   assert.match(formatBest('Ді<ма'), /Ді&lt;ма/);
-  assert.match(formatStop([]), /порожній/);
-  assert.match(formatStop(['Хачапурі']), /Хачапурі/);
   assert.match(formatToday([]), /нікого|немає/i);
   assert.match(formatToday([{ name: 'Ді<ма', shift: 'Р', department: 'Офіціанти' }]), /Ді&lt;ма/);
   assert.match(formatBirthdays([], '2026-11-23'), /немає|нікого/i);
@@ -118,41 +114,32 @@ test('friendly empty answers, escaping and no money', () => {
   assert.equal(isWorkingShift('СН/Б'), true);
 });
 
-test('matchMenuItems: exact name wins, then partial, then all words; apostrophes and case ignored', () => {
-  const items = [
-    { id: 1, name: 'Хачапурі по-аджарськи' },
-    { id: 2, name: 'Хачапурі по-імеретинськи' },
-    { id: 3, name: 'Хінкалі з бараниною' },
-    { id: 4, name: 'Пхалі' },
-    { id: 5, name: "Сир м'який" },
-  ];
-  assert.deepEqual(matchMenuItems(items, 'пхалі').map((item) => item.id), [4]);
-  assert.deepEqual(matchMenuItems(items, 'хачапурі').map((item) => item.id), [1, 2]);
-  assert.deepEqual(matchMenuItems(items, 'аджар').map((item) => item.id), [1]);
-  assert.deepEqual(matchMenuItems(items, 'баранина хінкалі').map((item) => item.id), []);
-  assert.deepEqual(matchMenuItems(items, 'хінкалі баранин').map((item) => item.id), [3]);
-  assert.deepEqual(matchMenuItems(items, 'сир мʼякий').map((item) => item.id), [5]);
-  assert.deepEqual(matchMenuItems(items, '   ').map((item) => item.id), []);
-  // An exact name is chosen even when it is also part of a longer name.
-  const nested = [{ id: 1, name: 'Лобіо' }, { id: 2, name: 'Лобіо з горіхами' }];
-  assert.deepEqual(matchMenuItems(nested, 'лобіо').map((item) => item.id), [1]);
+test('formatLunch: today\'s dishes in order, weekend and empty days explained', () => {
+  const text = formatLunch('четвер', [
+    { name: 'Грибний суп', kind: 'Суп', emoji: '🍄' },
+    { name: 'Філе хека <з> сочевицею', kind: 'Основне', emoji: null },
+  ]);
+  assert.match(text, /Комплексний обід · четвер/);
+  assert.ok(text.indexOf('Грибний суп') < text.indexOf('Філе хека'));
+  assert.match(text, /🍄 <i>Суп:<\/i> Грибний суп/);
+  assert.match(text, /• <i>Основне:<\/i> Філе хека &lt;з&gt; сочевицею/);
+  assert.match(formatLunch(null, []), /понеділка по пʼятницю/);
+  assert.match(formatLunch('середа', []), /ще немає/);
+  assert.doesNotMatch(text, /грн|₴/);
 });
 
-test('formatStopChange names who did it and what, without money', () => {
-  const on = formatStopChange('on', 'Оксана', ['Пхалі']);
-  assert.match(on, /Оксана/);
-  assert.match(on, /Пхалі/);
-  assert.match(on, /стоп/);
-  const off = formatStopChange('off', 'Оксана', ['Пхалі']);
-  assert.match(off, /знято/i);
-  assert.doesNotMatch(on + off, /грн|₴/);
-});
-
-test('stop-list commands are in the menu', () => {
+test('retired commands are gone: no stop list, no department calls; /all and /lunch stay', () => {
   const names = COMMANDS.map((command) => command.command);
-  assert.ok(names.includes('stopadd'));
-  assert.ok(names.includes('stopdel'));
-  assert.match(HELP_TEXT, /stopadd/);
+  for (const name of ['stop', 'stopadd', 'stopdel', 'waiters', 'kitchen', 'bar', 'hostess', 'admins']) {
+    assert.ok(!names.includes(name), name);
+    assert.doesNotMatch(HELP_TEXT, new RegExp(`/${name}\\b`), name);
+  }
+  assert.ok(names.includes('all'));
+  assert.ok(names.includes('lunch'));
+  assert.equal(names[0], 'today', 'the most used command comes first in the «/» menu');
+  assert.equal(parseTextCommand('Тифліс стоп хачапурі'), null);
+  assert.equal(parseTextCommand('Тифліс кухня'), null);
+  assert.ok(HELP_TEXT.split(String.fromCharCode(10)).length <= 22, 'help stays short');
 });
 
 test('isThanks: a plus or a thank-you reply counts, ordinary text does not', () => {
@@ -225,7 +212,7 @@ test('new commands are in the menu and help', () => {
   const names = COMMANDS.map((command) => command.command);
   for (const name of ['who', 'thanks', 'note', 'notes', 'delnote']) assert.ok(names.includes(name), name);
   assert.match(HELP_TEXT, /who/);
-  assert.match(HELP_TEXT, /#назва/);
+  assert.match(HELP_TEXT, /#wifi/);
 });
 
 test('parseTextCommand: «Тифліс …» in plain text, like Iris', () => {
@@ -233,10 +220,9 @@ test('parseTextCommand: «Тифліс …» in plain text, like Iris', () => {
   assert.deepEqual(parseTextCommand('тифліс, хто герой дня'), { command: 'who', args: 'герой дня' });
   assert.deepEqual(parseTextCommand('Тифліс хто на зміні'), { command: 'today', args: '' });
   assert.deepEqual(parseTextCommand('Тифліс гороскоп'), { command: 'horoscope', args: '' });
-  assert.deepEqual(parseTextCommand('Тифліс стоп'), { command: 'stop', args: '' });
-  assert.deepEqual(parseTextCommand('Тифліс стоп хачапурі по-аджарськи'), { command: 'stopadd', args: 'хачапурі по-аджарськи' });
-  assert.deepEqual(parseTextCommand('Тифліс зняти зі стопу хачапурі'), { command: 'stopdel', args: 'хачапурі' });
-  assert.deepEqual(parseTextCommand('Тифліс кухня'), { command: 'kitchen', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс обід'), { command: 'lunch', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс, що на обід?'), { command: 'lunch', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс всі'), { command: 'all', args: '' });
   assert.deepEqual(parseTextCommand('Тифліс!'), { command: 'menu', args: '' });
   assert.deepEqual(parseTextCommand('Тифліс шанс, що буде банкет'), { command: 'chance', args: 'що буде банкет' });
   assert.equal(parseTextCommand('Тифліс як справи'), null);
@@ -292,4 +278,7 @@ test('keyboard: every button is read back as a command, and nothing else is', ()
   assert.deepEqual(parseKeyboardButton('  🗓 Хто на зміні '), { command: 'today', args: '' });
   assert.equal(parseKeyboardButton('Хто на зміні'), null);
   assert.equal(parseKeyboardButton('привіт'), null);
+  // An old keyboard still on someone's screen: the removed stop button brings the new keyboard.
+  assert.deepEqual(parseKeyboardButton('⛔ Стоп-лист'), { command: 'menu', args: '' });
+  assert.ok(!buttons.some((button) => button.text.includes('Стоп')));
 });

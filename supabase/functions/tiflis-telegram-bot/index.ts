@@ -18,8 +18,8 @@ import {
   formatBest,
   formatBirthdays,
   formatRoles,
-  formatStop,
-  formatStopChange,
+  formatLunch,
+  type LunchDish,
   formatNotes,
   formatThanksTop,
   formatWelcome,
@@ -35,7 +35,6 @@ import {
   horoscope,
   inDepartment,
   isWorkingShift,
-  matchMenuItems,
   type Member,
   mentionHtml,
   normalizeRole,
@@ -90,13 +89,9 @@ type MemberRow = {
   left_at: string | null;
 };
 
+// Calling a department by command was retired (owner, December 2026); /all stays.
 const DEPARTMENT_COMMANDS: Record<string, Department> = {
   all: "all",
-  waiters: "waiters",
-  kitchen: "kitchen",
-  bar: "bar",
-  hostess: "hostess",
-  admins: "admins",
 };
 const CALL_TITLES: Record<Department, string> = {
   all: "кличе всіх",
@@ -315,46 +310,27 @@ async function birthdays(db: Db): Promise<string> {
   return formatBirthdays(rows, date);
 }
 
-async function stopList(db: Db): Promise<string> {
-  const { data, error } = await db.from("menu_items").select("name,sort_order").eq("stopped", true).order("sort_order", { ascending: true });
-  if (error) throw error;
-  return formatStop(((data ?? []) as Array<{ name: string }>).map((row) => row.name));
-}
+const LUNCH_DAYS: Record<number, { category: string; label: string }> = {
+  1: { category: "Понеділок", label: "понеділок" },
+  2: { category: "Вівторок", label: "вівторок" },
+  3: { category: "Середа", label: "середа" },
+  4: { category: "Четвер", label: "четвер" },
+  5: { category: "Пятниця", label: "пʼятниця" },
+};
 
-/**
- * Anyone in the staff chat may put a dish on the stop list or take it off
- * (owner, November 2026). The request may be part of the name; several matches
- * are listed back instead of guessed.
- */
-async function changeStop(db: Db, chatId: number, change: "on" | "off", query: string, who: string, replyTo: number) {
-  const command = change === "on" ? "/stopadd" : "/stopdel";
-  if (!query.trim()) {
-    await send(chatId, `Напиши назву страви: <code>${command} хачапурі</code>. Можна частину назви.`, replyTo);
-    return;
-  }
-  const { data, error } = await db.from("menu_items").select("id,name,stopped,sort_order").order("sort_order", { ascending: true });
+/** Today's set lunch, from the menu's «Обіди» section (the same rows the site shows). */
+async function lunch(db: Db): Promise<string> {
+  const weekday = new Date(`${kyivDateKey()}T12:00:00Z`).getUTCDay();
+  const day = LUNCH_DAYS[weekday];
+  if (!day) return formatLunch(null, []);
+  const { data, error } = await db.from("menu_items")
+    .select("name,description,emoji,sort_order")
+    .eq("section", "lunch").eq("category", day.category).eq("stopped", false)
+    .order("sort_order", { ascending: true });
   if (error) throw error;
-  const items = (data ?? []) as Array<{ id: number; name: string; stopped: boolean }>;
-  const candidates = items.filter((item) => change === "on" ? !item.stopped : item.stopped);
-  const matches = matchMenuItems(candidates, query);
-  if (!matches.length) {
-    const already = matchMenuItems(items, query);
-    const text = already.length
-      ? (change === "on" ? "Це вже на стопі: " : "Цього немає в стопі: ") + already.map((item) => escapeHtml(item.name)).join(", ") + "."
-      : "Не знайшов такої страви в меню. Спробуй іншу частину назви.";
-    await send(chatId, text, replyTo);
-    return;
-  }
-  if (matches.length > 1) {
-    const list = matches.slice(0, 10).map((item) => `• ${escapeHtml(item.name)}`).join(NL);
-    const more = matches.length > 10 ? `${NL}…і ще ${matches.length - 10}` : "";
-    await send(chatId, `Знайшов кілька страв, уточни назву:${NL}${list}${more}`, replyTo);
-    return;
-  }
-  const item = matches[0] as { id: number; name: string };
-  const update = await db.from("menu_items").update({ stopped: change === "on", updated_at: new Date().toISOString() }).eq("id", item.id);
-  if (update.error) throw update.error;
-  await send(chatId, formatStopChange(change, who, [item.name]), replyTo);
+  const dishes: LunchDish[] = ((data ?? []) as Array<{ name: string; description: string | null; emoji: string | null }>)
+    .map((row) => ({ name: row.name, kind: row.description, emoji: row.emoji }));
+  return formatLunch(day.label, dishes);
 }
 
 /* ─── Who today, thanks, notes, welcome (round 2) ─── */
@@ -415,7 +391,7 @@ async function simpleAnswer(db: Db, chatId: number, command: string, from: { id:
     case "best": return await best(db, chatId);
     case "horoscope": return await horoscopeFor(db, from);
     case "birthdays": return await birthdays(db);
-    case "stop": return await stopList(db);
+    case "lunch": return await lunch(db);
     case "thanks": return await thanksTop(db, chatId);
     case "notes": return await listNotes(db, chatId);
     case "roles": return formatRoles(await chatMembers(db, chatId));
@@ -668,7 +644,7 @@ async function onMessage(db: Db, message: Update) {
     case "best":
     case "horoscope":
     case "birthdays":
-    case "stop":
+    case "lunch":
     case "thanks":
     case "notes":
     case "roles":
@@ -677,11 +653,6 @@ async function onMessage(db: Db, message: Update) {
       return void await send(chat.id, formatChance(parsed.args, `${chat.id}:${kyivDateKey()}:chance:${normalizeQuestion(parsed.args)}`), replyTo);
     case "choose":
       return void await send(chat.id, formatChoice(parsed.args, `${chat.id}:${kyivDateKey()}:choose:${normalizeQuestion(parsed.args)}`), replyTo);
-    case "stopadd":
-      return await changeStop(db, chat.id, "on", parsed.args, caller, replyTo);
-    case "stopdel":
-    case "unstop":
-      return await changeStop(db, chat.id, "off", parsed.args, caller, replyTo);
     case "who":
       return void await send(chat.id, await who(db, chat.id, parsed.args), replyTo);
     case "note":

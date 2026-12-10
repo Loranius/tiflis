@@ -41,54 +41,43 @@ const DEPARTMENT_ROLES: Record<Exclude<Department, 'all'>, RoleKey[]> = {
 };
 
 export const COMMANDS: Array<{ command: string; description: string }> = [
-  { command: 'all', description: 'Покликати всіх у чаті' },
-  { command: 'waiters', description: 'Покликати офіціантів' },
-  { command: 'kitchen', description: 'Покликати кухню' },
-  { command: 'bar', description: 'Покликати бар' },
-  { command: 'hostess', description: 'Покликати хостес' },
-  { command: 'admins', description: 'Покликати адмінів' },
   { command: 'today', description: 'Хто сьогодні на зміні' },
-  { command: 'best', description: 'Найкращий офіціант дня' },
-  { command: 'horoscope', description: 'Гороскоп на сьогодні' },
-  { command: 'birthdays', description: 'Найближчі дні народження' },
-  { command: 'stop', description: 'Стоп-лист' },
-  { command: 'stopadd', description: 'Поставити страву на стоп: /stopadd назва' },
-  { command: 'stopdel', description: 'Зняти страву зі стопу: /stopdel назва' },
+  { command: 'lunch', description: 'Комплексний обід на сьогодні' },
   { command: 'who', description: 'Хто сьогодні…? /who миє посуд' },
+  { command: 'best', description: 'Найкращий офіціант дня' },
+  { command: 'birthdays', description: 'Найближчі дні народження' },
+  { command: 'horoscope', description: 'Гороскоп на сьогодні' },
   { command: 'thanks', description: 'Топ подяк місяця' },
   { command: 'notes', description: 'Збережені нотатки' },
+  { command: 'roles', description: 'Хто є хто' },
+  { command: 'all', description: 'Покликати всіх у чаті' },
+  { command: 'menu', description: 'Кнопки під полем вводу' },
+  { command: 'help', description: 'Що я вмію' },
   { command: 'note', description: 'Зберегти нотатку (адмін): /note wifi текст' },
   { command: 'delnote', description: 'Видалити нотатку (адмін)' },
-  { command: 'roles', description: 'Хто є хто' },
   { command: 'role', description: 'Призначити роль (адмін, відповіддю)' },
-  { command: 'menu', description: 'Клавіатура з кнопками' },
-  { command: 'help', description: 'Що я вмію' },
 ];
 
 export const HELP_TEXT = [
-  '🥟 <b>Я — бот Тифлісу.</b> Ось що я вмію:',
+  '🥟 <b>Бот Тифлісу.</b> Тисни /menu — і внизу зʼявляться кнопки.',
   '',
-  '/all — покликати всіх у чаті',
-  '/waiters · /kitchen · /bar · /hostess · /admins — покликати свій відділ',
+  '<b>Робоче</b>',
   '/today — хто сьогодні на зміні',
-  '/best — найкращий офіціант дня',
-  '/horoscope — твій гороскоп на сьогодні',
-  '/birthdays — найближчі дні народження',
-  '/stop — стоп-лист',
-  '/stopadd хачапурі — поставити страву на стоп (можна частину назви)',
-  '/stopdel хачапурі — зняти страву зі стопу',
+  '/lunch — комплексний обід на сьогодні',
+  '/all — покликати всіх у чаті',
+  '',
+  '<b>Команда</b>',
   '/who миє посуд — хто сьогодні це робить (обираю з усіх у чаті)',
-  '«+» або «дякую» у відповідь на повідомлення — подякувати; /thanks — топ подяк місяця',
-  '#назва — показати нотатку; /notes — усі нотатки',
-  '/note wifi текст — зберегти нотатку (адмін; можна відповіддю на повідомлення), /delnote wifi — видалити',
-  '/roles — хто є хто',
-  '/role кухар — призначити роль (адмін, відповіддю на повідомлення людини; /role - прибрати)',
+  '/best — найкращий офіціант дня · /birthdays — найближчі днюхи',
+  '«+» або «дякую» у відповідь на повідомлення — подякувати · /thanks — топ місяця',
+  '#wifi — показати нотатку · /notes — усі нотатки',
+  '/roles — хто є хто · /horoscope — гороскоп',
   '',
-  '/menu — клавіатура з кнопками під полем вводу',
+  '<b>Для адмінів</b>',
+  '/note wifi текст (або відповіддю на повідомлення) · /delnote wifi',
+  '/role кухар — відповіддю на повідомлення людини; /role - — прибрати',
   '',
-  '💬 <b>Можна без «/»</b>, звертаючись на імʼя:',
-  'Тифліс хто миє посуд · Тифліс гороскоп · Тифліс стоп · Тифліс стоп хачапурі · Тифліс зняти хачапурі',
-  'Тифліс хто на зміні · Тифліс днюхи · Тифліс кухня · Тифліс шанс, що буде банкет · Тифліс вибери борщ або харчо',
+  '💬 Можна й словами: <i>Тифліс хто на зміні</i> · <i>Тифліс обід</i> · <i>Тифліс хто миє посуд</i>',
   '',
   'Ролі я беру з порталу Тифлісу. Кого там немає — адмін призначає вручну.',
 ].join(NL);
@@ -283,9 +272,14 @@ export function formatBirthdays(rows: Array<{ name: string; month: number; day: 
   return ['🎂 <b>Найближчі дні народження</b>', ...lines].join(NL);
 }
 
-export function formatStop(names: string[]): string {
-  if (!names.length) return '✅ Стоп-лист порожній. Продаємо все!';
-  return ['⛔ <b>Стоп-лист</b>', ...names.map((name) => `• ${escapeHtml(name)}`)].join(NL);
+export type LunchDish = { name: string; kind: string | null; emoji: string | null };
+
+/** «/lunch»: today's set lunch from the menu, or why there is none. */
+export function formatLunch(day: string | null, dishes: LunchDish[]): string {
+  if (!day) return '🥗 Комплексні обіди — з понеділка по пʼятницю. Сьогодні вихідний від них 🙂';
+  if (!dishes.length) return `🥗 На ${escapeHtml(day)} комплексу в меню ще немає.`;
+  const lines = dishes.map((dish) => `${dish.emoji || '•'} ${dish.kind ? `<i>${escapeHtml(dish.kind)}:</i> ` : ''}${escapeHtml(dish.name)}`);
+  return [`🥗 <b>Комплексний обід · ${escapeHtml(day)}</b>`, '', ...lines].join(NL);
 }
 
 export function formatRoles(members: Member[]): string {
@@ -298,38 +292,6 @@ export function formatRoles(members: Member[]): string {
     })
     .sort((left, right) => left.localeCompare(right, 'uk'));
   return ['👥 <b>Хто є хто</b>', ...lines, '', '✍️ — роль призначена вручну'].join(NL);
-}
-
-/* ─── Stop list from the chat ─── */
-
-/** Lower case, one kind of apostrophe, single spaces. */
-function normalizeName(text: string): string {
-  return (text || '').toLowerCase().replaceAll("'", 'ʼ').replaceAll('’', 'ʼ').split(' ').filter(Boolean).join(' ');
-}
-
-/**
- * Menu items a chat request means: the exact name if there is one, else every
- * name containing the request, else every name containing each of its words.
- */
-export function matchMenuItems<T extends { name: string }>(items: T[], query: string): T[] {
-  const wanted = normalizeName(query);
-  if (!wanted) return [];
-  const exact = items.filter((item) => normalizeName(item.name) === wanted);
-  if (exact.length) return exact;
-  const partial = items.filter((item) => normalizeName(item.name).includes(wanted));
-  if (partial.length) return partial;
-  const words = wanted.split(' ');
-  return items.filter((item) => {
-    const name = normalizeName(item.name);
-    return words.every((word) => name.includes(word));
-  });
-}
-
-export function formatStopChange(change: 'on' | 'off', who: string, names: string[]): string {
-  const list = names.map((name) => `<b>${escapeHtml(name)}</b>`).join(', ');
-  return change === 'on'
-    ? `⛔ ${escapeHtml(who)} ставить на стоп: ${list}. /stop — весь стоп-лист.`
-    : `✅ ${escapeHtml(who)}: знято зі стопу ${list}.`;
 }
 
 /* ─── Who today, thanks, notes, welcome (round 2, owner, November 2026) ─── */
@@ -467,23 +429,17 @@ const TEXT_ALIASES: Array<[string, string]> = [
   ['герой дня', 'best'],
   ['дні народження', 'birthdays'],
   ['днюхи', 'birthdays'],
-  ['стоп-лист', 'stop'],
-  ['стоп лист', 'stop'],
-  ['стоп', 'stop'],
-  ['зняти зі стопу', 'stopdel'],
-  ['зі стопу', 'stopdel'],
-  ['зняти', 'stopdel'],
+  ['що на обід', 'lunch'],
+  ['комплексний обід', 'lunch'],
+  ['комплекс', 'lunch'],
+  ['обід', 'lunch'],
+  ['обіди', 'lunch'],
   ['подяки', 'thanks'],
   ['нотатки', 'notes'],
   ['ролі', 'roles'],
   ['всі', 'all'],
   ['усі', 'all'],
   ['всіх', 'all'],
-  ['офіціанти', 'waiters'],
-  ['кухня', 'kitchen'],
-  ['бар', 'bar'],
-  ['хостес', 'hostess'],
-  ['адміни', 'admins'],
   ['меню', 'menu'],
   ['команди', 'menu'],
   ['допомога', 'menu'],
@@ -500,7 +456,6 @@ const ALIASES_BY_LENGTH = TEXT_ALIASES
 /**
  * «Тифліс хто миє посуд?» → { command: 'who', args: 'миє посуд?' }. Only a
  * message that starts with the bot's name counts; the name alone opens the menu.
- * «Тифліс стоп хачапурі» puts a dish on the stop list, «Тифліс стоп» shows it.
  */
 export function parseTextCommand(text: string): { command: string; args: string } | null {
   const words = splitWords(text);
@@ -512,7 +467,6 @@ export function parseTextCommand(text: string): { command: string; args: string 
     if (alias.words.length > lowered.length) continue;
     if (!alias.words.every((word, index) => lowered[index] === word)) continue;
     const args = rest.slice(alias.words.length).join(' ').trim();
-    if (alias.command === 'stop' && args) return { command: 'stopadd', args };
     return { command: alias.command, args };
   }
   return null;
@@ -565,50 +519,27 @@ const MENU: Record<string, MenuView> = {
       'Обери розділ:',
     ].join(NL),
     keyboard: [
-      [{ text: '📣 Покликати', callback_data: 'menu:call' }, { text: '🗓 Зміна', callback_data: 'menu:shift' }],
-      [{ text: '⛔ Стоп-лист', callback_data: 'menu:stop' }, { text: '🎲 Розваги', callback_data: 'menu:fun' }],
+      [{ text: '🗓 Хто на зміні', callback_data: 'do:today' }, { text: '🥗 Обід', callback_data: 'do:lunch' }],
+      [{ text: '🗓 Зміна', callback_data: 'menu:shift' }, { text: '🎲 Розваги', callback_data: 'menu:fun' }],
       [{ text: '🙏 Подяки й нотатки', callback_data: 'menu:notes' }, { text: '👥 Ролі', callback_data: 'menu:roles' }],
       [{ text: '📋 Усі команди списком', callback_data: 'do:help' }],
     ],
-  },
-  call: {
-    text: [
-      '📣 <b>Покликати</b>',
-      '',
-      line('Тифліс всі', 'all', 'усіх у чаті'),
-      line('Тифліс офіціанти', 'waiters', 'офіціантів'),
-      line('Тифліс кухня', 'kitchen', 'кухню'),
-      line('Тифліс бар', 'bar', 'бар'),
-      line('Тифліс хостес', 'hostess', 'хостес'),
-      line('Тифліс адміни', 'admins', 'адмінів'),
-    ].join(NL),
-    keyboard: [[BACK]],
   },
   shift: {
     text: [
       '🗓 <b>Зміна</b>',
       '',
       line('Тифліс хто на зміні', 'today', 'хто сьогодні працює'),
+      line('Тифліс обід', 'lunch', 'комплексний обід на сьогодні'),
       line('Тифліс найкращий', 'best', 'найкращий офіціант дня'),
       line('Тифліс днюхи', 'birthdays', 'найближчі дні народження'),
+      line('Тифліс всі', 'all', 'покликати всіх у чаті'),
     ].join(NL),
     keyboard: [
-      [{ text: '🗓 Хто на зміні', callback_data: 'do:today' }, { text: '🏆 Найкращий', callback_data: 'do:best' }],
-      [{ text: '🎂 Днюхи', callback_data: 'do:birthdays' }],
+      [{ text: '🗓 Хто на зміні', callback_data: 'do:today' }, { text: '🥗 Обід', callback_data: 'do:lunch' }],
+      [{ text: '🏆 Найкращий', callback_data: 'do:best' }, { text: '🎂 Днюхи', callback_data: 'do:birthdays' }],
       [BACK],
     ],
-  },
-  stop: {
-    text: [
-      '⛔ <b>Стоп-лист</b>',
-      '',
-      line('Тифліс стоп', 'stop', 'що зараз на стопі'),
-      line('Тифліс стоп хачапурі', 'stopadd', 'поставити страву на стоп'),
-      line('Тифліс зняти хачапурі', 'stopdel', 'зняти зі стопу'),
-      '',
-      'Можна писати частину назви.',
-    ].join(NL),
-    keyboard: [[{ text: '⛔ Показати стоп-лист', callback_data: 'do:stop' }], [BACK]],
   },
   fun: {
     text: [
@@ -657,7 +588,7 @@ export function menuView(section: string): MenuView {
 }
 
 /** Commands a menu button may run: no arguments, nobody is called. */
-export const MENU_ACTIONS = ['today', 'best', 'birthdays', 'stop', 'horoscope', 'thanks', 'notes', 'roles', 'help'];
+export const MENU_ACTIONS = ['today', 'lunch', 'best', 'birthdays', 'horoscope', 'thanks', 'notes', 'roles', 'help'];
 
 /** «menu:fun» → { kind: 'menu', value: 'fun' }; «do:today» → { kind: 'do', value: 'today' }. */
 export function parseMenuData(data: string): { kind: 'menu' | 'do'; value: string } | null {
@@ -674,21 +605,29 @@ export function parseMenuData(data: string): { kind: 'menu' | 'do'; value: strin
  * message; the bot reads it back by the exact label. No button calls anyone.
  */
 const KEYBOARD: Array<Array<[string, string]>> = [
-  [['🗓 Хто на зміні', 'today'], ['🏆 Найкращий', 'best']],
-  [['⛔ Стоп-лист', 'stop'], ['🔮 Гороскоп', 'horoscope']],
+  [['🗓 Хто на зміні', 'today'], ['🥗 Обід', 'lunch']],
+  [['🏆 Найкращий', 'best'], ['🔮 Гороскоп', 'horoscope']],
   [['🎂 Днюхи', 'birthdays'], ['🙏 Топ подяк', 'thanks']],
   [['🗒 Нотатки', 'notes'], ['👥 Хто є хто', 'roles']],
   [['📋 Усі команди', 'sections']],
-  [['✖️ Сховати клавіатуру', 'hidekeyboard']],
 ];
 
-const KEYBOARD_COMMANDS: Record<string, string> = Object.fromEntries(KEYBOARD.flat());
+/**
+ * Buttons of earlier keyboards that people may still have on screen: a press
+ * on a removed one brings up the current keyboard instead of silence.
+ */
+const RETIRED_BUTTONS: Record<string, string> = {
+  '⛔ Стоп-лист': 'menu',
+  '✖️ Сховати клавіатуру': 'hidekeyboard',
+};
+
+const KEYBOARD_COMMANDS: Record<string, string> = { ...RETIRED_BUTTONS, ...Object.fromEntries(KEYBOARD.flat()) };
 
 export const KEYBOARD_TEXT = [
   '🥟 <b>Клавіатура Тифлісу</b> — внизу, замість звичайної.',
   '',
   'Тисни кнопку — і я відповім. Або пиши на імʼя: <i>Тифліс хто миє посуд</i>.',
-  'Сховати — кнопкою «✖️ Сховати клавіатуру», повернути — /menu або просто «Тифліс».',
+  'Сховати — значком клавіатури біля поля вводу або /hidekeyboard. Повернути — /menu або просто «Тифліс».',
 ].join(NL);
 
 export function replyKeyboard() {
