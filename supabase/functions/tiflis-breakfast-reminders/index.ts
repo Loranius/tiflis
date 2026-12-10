@@ -1,11 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// Daily job (pg_cron → pg_net → this function): at 09:00 Kyiv, every waiter
-// whose shift tomorrow is a breakfast shift (СН or СН/Б) gets a Telegram
-// reminder. pg_cron fires at 06:00 and 07:00 UTC; the function only acts when
-// it is the 9 o'clock hour in Kyiv, so the reminder keeps its local time across
-// the summer-time switch.
+// Evening job (pg_cron → pg_net → this function) at 21:00 Kyiv:
+//  • every waiter whose shift tomorrow is a breakfast shift (СН or СН/Б) gets
+//    a Telegram reminder;
+//  • on Monday evening every waiter gets a reminder about tomorrow's (Tuesday)
+//    shift handover, with the number of handover duties assigned to them.
+// pg_cron fires at 18:00 and 19:00 UTC; the function only acts when it is the
+// 21 o'clock hour in Kyiv, so the reminder keeps its local time across the
+// summer-time switch.
 //
 // Not callable from the browser: it is invoked with the shared secret of the
 // birthday job in the `x-cron-secret` header (BIRTHDAY_CRON_SECRET), so
@@ -16,7 +19,8 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const CRON_SECRET = Deno.env.get("BIRTHDAY_CRON_SECRET") ?? "";
 const TIME_ZONE = "Europe/Kyiv";
-const REMINDER_HOUR = 9;
+const REMINDER_HOUR = 21;
+const HANDOVER_WEEKDAY = 2; // Tuesday: the handover plan is always for a Tuesday
 const BREAKFAST_SHIFTS = new Set(["СН", "СН/Б"]);
 
 type UserRow = {
@@ -93,6 +97,28 @@ function buildMessage(name: string, shiftDate: string, shift: string): string {
   ].join("\n");
 }
 
+function weekdayOf(value: string): number {
+  return new Date(`${value}T12:00:00Z`).getUTCDay();
+}
+
+function dutiesWord(count: number): string {
+  const tens = count % 100;
+  const ones = count % 10;
+  if (tens >= 11 && tens <= 14) return "обов’язків";
+  if (ones === 1) return "обов’язок";
+  if (ones >= 2 && ones <= 4) return "обов’язки";
+  return "обов’язків";
+}
+
+function buildHandoverMessage(name: string, shiftDate: string, duties: number): string {
+  const lines = [`🔄 Нагадування: завтра, ${formatDayMonth(shiftDate)}, здача зміни.`, ""];
+  if (duties > 0) {
+    lines.push(`За тобою ${duties} ${dutiesWord(duties)} — список у порталі, розділ «План чергувань».`, "");
+  }
+  lines.push(`${name}, гарного вечора!`);
+  return lines.join("\n");
+}
+
 async function sendTelegram(destination: number | string, text: string): Promise<boolean> {
   const chatId = Number(destination);
   if (!BOT_TOKEN || !Number.isSafeInteger(chatId)) return false;
@@ -108,6 +134,55 @@ async function sendTelegram(destination: number | string, text: string): Promise
     console.error("Breakfast reminder Telegram network error", error);
     return false;
   }
+}
+
+/** Monday evening: every waiter (not only those on shift) hears about Tuesday's handover. */
+async function sendHandoverReminders(admin: UntypedSupabaseClient, users: UserRow[], shiftDate: string, dryRun: boolean) {
+  const [assignmentsResult, deliveredResult] = await Promise.all([
+    admin.from("ops_duty_plan_assignments").select("assignee_id").eq("plan_type", "handover").eq("work_date", shiftDate),
+    admin.from("handover_reminder_deliveries").select("user_id").eq("shift_date", shiftDate).eq("delivered", true),
+  ]);
+  if (assignmentsResult.error) throw assignmentsResult.error;
+  if (deliveredResult.error) throw deliveredResult.error;
+
+  const duties = new Map<string, number>();
+  for (const row of (assignmentsResult.data ?? []) as { assignee_id: string | null }[]) {
+    if (row.assignee_id) duties.set(String(row.assignee_id), (duties.get(String(row.assignee_id)) ?? 0) + 1);
+  }
+  const alreadyDelivered = new Set(((deliveredResult.data ?? []) as { user_id: string }[]).map((row) => row.user_id));
+
+  let sent = 0;
+  let skipped = 0;
+  let alreadySent = 0;
+  const preview: { userId: string; duties: number }[] = [];
+  for (const user of users) {
+    if (user.fired === true || !isWaiter(user)) continue;
+    if (alreadyDelivered.has(user.id)) {
+      alreadySent += 1;
+      continue;
+    }
+    const destination = user.chat_id || user.tg_id;
+    if (!destination) {
+      skipped += 1;
+      continue;
+    }
+    const count = duties.get(user.id) ?? 0;
+    if (dryRun) {
+      preview.push({ userId: user.id, duties: count });
+      continue;
+    }
+    const name = (user.display_name || "").trim().split(/\s+/)[0] || "Привіт";
+    const delivered = await sendTelegram(destination, buildHandoverMessage(name, shiftDate, count));
+    const { error: logError } = await admin.from("handover_reminder_deliveries").upsert({
+      shift_date: shiftDate,
+      user_id: user.id,
+      delivered,
+    }, { onConflict: "shift_date,user_id" });
+    if (logError) console.error("Handover reminder log failed", logError);
+    if (delivered) sent += 1;
+    else skipped += 1;
+  }
+  return { sent, skipped, alreadySent, ...(dryRun ? { preview } : {}) };
 }
 
 Deno.serve(async (req: Request) => {
@@ -131,9 +206,9 @@ Deno.serve(async (req: Request) => {
   if (override === "invalid") return json({ ok: false, error: "Invalid date, expected YYYY-MM-DD" }, 400);
 
   const now = kyivNow();
-  // The cron fires twice (06:00 and 07:00 UTC); only the run that lands at 09:xx Kyiv acts.
+  // The cron fires twice (18:00 and 19:00 UTC); only the run that lands at 21:xx Kyiv acts.
   if (!override && !dryRun && now.hour !== REMINDER_HOUR) {
-    return json({ ok: true, skipped: "not 09:00 in Kyiv", kyivHour: now.hour });
+    return json({ ok: true, skipped: "not 21:00 in Kyiv", kyivHour: now.hour });
   }
   const shiftDate = override ?? addDays(now.date, 1);
 
@@ -188,7 +263,11 @@ Deno.serve(async (req: Request) => {
       else skipped += 1;
     }
 
-    return json({ ok: true, dryRun, shiftDate, sent, skipped, alreadySent, ...(dryRun ? { preview } : {}) });
+    const handover = weekdayOf(shiftDate) === HANDOVER_WEEKDAY
+      ? await sendHandoverReminders(admin, (usersResult.data ?? []) as UserRow[], shiftDate, dryRun)
+      : null;
+
+    return json({ ok: true, dryRun, shiftDate, sent, skipped, alreadySent, ...(dryRun ? { preview } : {}), handover });
   } catch (error) {
     console.error("Breakfast reminders failed", error);
     return json({ ok: false, error: "Breakfast reminders failed" }, 500);
