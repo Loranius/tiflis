@@ -30,6 +30,7 @@ import {
   parseHashtagNote,
   parseNoteArgs,
   parseNoteName,
+  parsePoll,
   formatToday,
   HELP_TEXT,
   NL,
@@ -142,7 +143,7 @@ type TgResult<T> = { ok: boolean; result?: T; description?: string; error_code?:
 /** Longest wait for Telegram's «Too Many Requests» before one retry: the webhook must still answer in time. */
 const RETRY_CAP_MS = 4000;
 /** Methods whose failure means a message or menu did not reach people: logged. */
-const LOGGED_METHODS = new Set(["sendMessage", "sendPhoto", "editMessageText", "deleteMessage", "setMyCommands", "setWebhook", "answerCallbackQuery"]);
+const LOGGED_METHODS = new Set(["sendMessage", "sendPhoto", "sendPoll", "editMessageText", "deleteMessage", "setMyCommands", "setWebhook", "answerCallbackQuery"]);
 
 async function tgOnce<T>(method: string, payload: Record<string, unknown>): Promise<TgResult<T>> {
   try {
@@ -606,6 +607,22 @@ async function setRole(db: Db, chatId: number, message: Update, args: string) {
   await send(chatId, role === "clear" ? `✍️ Ручну роль для ${name} прибрано — беру роль з порталу.` : `✍️ ${name} тепер — <b>${ROLE_LABELS[role]}</b>.`, replyTo);
 }
 
+/** «/poll Питання | Так | Ні»: Telegram's own poll, so votes need nothing stored here. */
+async function sendPoll(chatId: number, args: string, replyTo: number) {
+  const parsed = parsePoll(args);
+  if (!parsed.ok) return void await send(chatId, parsed.error, replyTo);
+  const { question, options, anonymous, multiple } = parsed.poll;
+  const result = await tg("sendPoll", {
+    chat_id: chatId,
+    question,
+    options: options.map((text) => ({ text })),
+    is_anonymous: anonymous,
+    allows_multiple_answers: multiple,
+    reply_parameters: { message_id: replyTo, allow_sending_without_reply: true },
+  });
+  if (!result.ok) await send(chatId, "📊 Не вийшло створити опитування. Перевір, чи в мене є право надсилати опитування в цьому чаті.", replyTo);
+}
+
 /* ─── Updates ─── */
 
 async function ensureChat(db: Db, chat: { id: number; title?: string }) {
@@ -698,6 +715,8 @@ async function onMessage(db: Db, message: Update) {
       return void await send(chat.id, formatChoice(parsed.args, `${chat.id}:${kyivDateKey()}:choose:${normalizeQuestion(parsed.args)}`), replyTo);
     case "who":
       return void await send(chat.id, await who(db, chat.id, parsed.args), replyTo);
+    case "poll":
+      return await sendPoll(chat.id, parsed.args, replyTo);
     case "note":
       return await saveNote(db, chat.id, message, parsed.args);
     case "delnote":

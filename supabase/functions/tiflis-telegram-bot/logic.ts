@@ -51,6 +51,7 @@ export const COMMANDS: Array<{ command: string; description: string }> = [
   { command: 'notes', description: 'Збережені нотатки' },
   { command: 'roles', description: 'Хто є хто' },
   { command: 'all', description: 'Покликати всіх у чаті' },
+  { command: 'poll', description: 'Опитування: /poll Питання | Так | Ні' },
   { command: 'menu', description: 'Кнопки під полем вводу' },
   { command: 'help', description: 'Що я вмію' },
   { command: 'note', description: 'Зберегти нотатку (адмін): /note wifi текст' },
@@ -65,6 +66,7 @@ export const HELP_TEXT = [
   '/today — хто сьогодні на зміні',
   '/lunch — комплексний обід на сьогодні',
   '/all — покликати всіх у чаті',
+  '/poll Питання | Так | Ні — опитування (видно, хто як відповів)',
   '',
   '<b>Команда</b>',
   '/who миє посуд — хто сьогодні це робить (обираю з усіх у чаті)',
@@ -446,6 +448,8 @@ const TEXT_ALIASES: Array<[string, string]> = [
   ['шанс', 'chance'],
   ['інфа', 'chance'],
   ['ймовірність', 'chance'],
+  ['опитування', 'poll'],
+  ['голосування', 'poll'],
   ['вибери', 'choose'],
   ['обери', 'choose'],
 ];
@@ -534,6 +538,7 @@ const MENU: Record<string, MenuView> = {
       line('Тифліс найкращий', 'best', 'найкращий офіціант дня'),
       line('Тифліс днюхи', 'birthdays', 'найближчі дні народження'),
       line('Тифліс всі', 'all', 'покликати всіх у чаті'),
+      line('Тифліс опитування Питання | Так | Ні', 'poll', 'опитування для команди'),
     ].join(NL),
     keyboard: [
       [{ text: '🗓 Хто на зміні', callback_data: 'do:today' }, { text: '🥗 Обід', callback_data: 'do:lunch' }],
@@ -671,4 +676,46 @@ export function isFreshAbsence(absentAt: string | null | undefined, now: Date, h
   if (!absentAt) return false;
   const at = Date.parse(absentAt);
   return Number.isFinite(at) && now.getTime() - at < hours * 3_600_000;
+}
+
+/* ─── Polls (/poll; owner, December 2026) ─── */
+
+/** Telegram's limits for a bot's poll (10 options is accepted by every Bot API version). */
+export const POLL_LIMITS = { question: 300, option: 100, maxOptions: 10 };
+
+export const POLL_USAGE = [
+  '📊 Так: <code>/poll Хто вийде в суботу? | Я | Не можу | Подумаю</code>',
+  'Або: <code>Тифліс опитування Що на корпоратив? | Піца | Хінкалі</code>',
+  'Спереду можна дописати <code>анонімно</code> і/або <code>кілька</code> (кілька відповідей).',
+].join(NL);
+
+export type PollDraft = { question: string; options: string[]; anonymous: boolean; multiple: boolean };
+
+/**
+ * «/poll [анонімно] [кілька] Питання | Варіант | Варіант» (or one part per line)
+ * → a poll to send, or the reason it cannot be sent. Named by default: for shift
+ * swaps the team needs to see who answered.
+ */
+export function parsePoll(args: string): { ok: true; poll: PollDraft } | { ok: false; error: string } {
+  let text = (args || '').trim();
+  let anonymous = false;
+  let multiple = false;
+  for (;;) {
+    const [first = ''] = splitWords(text);
+    const flag = bare(first);
+    if (flag === 'анонімно' && !anonymous) anonymous = true;
+    else if (flag === 'кілька' && !multiple) multiple = true;
+    else break;
+    text = text.slice(text.indexOf(first) + first.length).trim();
+  }
+  const separator = text.includes('|') ? '|' : NL;
+  const parts = text.split(separator).map((part) => part.trim()).filter(Boolean);
+  const [question = '', ...rest] = parts;
+  const options = rest.filter((option, index) => rest.findIndex((other) => other.toLowerCase() === option.toLowerCase()) === index);
+  if (!question || options.length < 2) return { ok: false, error: POLL_USAGE };
+  if (question.length > POLL_LIMITS.question) return { ok: false, error: `📊 Питання задовге: до ${POLL_LIMITS.question} символів.` };
+  if (options.length > POLL_LIMITS.maxOptions) return { ok: false, error: `📊 Забагато варіантів: до ${POLL_LIMITS.maxOptions}.` };
+  const long = options.find((option) => option.length > POLL_LIMITS.option);
+  if (long) return { ok: false, error: `📊 Варіант «${escapeHtml(long.slice(0, 30))}…» задовгий: до ${POLL_LIMITS.option} символів.` };
+  return { ok: true, poll: { question, options, anonymous, multiple } };
 }

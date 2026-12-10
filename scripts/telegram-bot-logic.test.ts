@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  parsePoll,
+  POLL_LIMITS,
   retryDelayMs,
   redactToken,
   isFreshAbsence,
@@ -306,4 +308,27 @@ test('isFreshAbsence trusts a mark for a day', () => {
   assert.equal(isFreshAbsence('2026-12-09T11:00:00Z', now), false);
   assert.equal(isFreshAbsence(null, now), false);
   assert.equal(isFreshAbsence('not a date', now), false);
+});
+
+test('parsePoll reads question, options and flags', () => {
+  const plain = parsePoll('Хто вийде в суботу? | Я | Не можу | я');
+  assert.deepEqual(plain, { ok: true, poll: { question: 'Хто вийде в суботу?', options: ['Я', 'Не можу'], anonymous: false, multiple: false } });
+  const flagged = parsePoll('кілька анонімно Що на корпоратив?\nПіца\nХінкалі\nСуші');
+  assert.ok(flagged.ok);
+  if (flagged.ok) {
+    assert.equal(flagged.poll.anonymous, true);
+    assert.equal(flagged.poll.multiple, true);
+    assert.deepEqual(flagged.poll.options, ['Піца', 'Хінкалі', 'Суші']);
+  }
+  assert.equal(parsePoll('').ok, false);
+  assert.equal(parsePoll('Питання | один').ok, false);
+  const many = parsePoll('Q | ' + Array.from({ length: POLL_LIMITS.maxOptions + 1 }, (_, index) => 'v' + index).join(' | '));
+  assert.equal(many.ok, false);
+  assert.equal(parsePoll('Q | ' + 'x'.repeat(POLL_LIMITS.option + 1) + ' | b').ok, false);
+});
+
+test('poll is a command, a phrase and a help line', () => {
+  assert.ok(COMMANDS.some((command) => command.command === 'poll'));
+  assert.ok(HELP_TEXT.includes('/poll'));
+  assert.deepEqual(parseTextCommand('Тифліс опитування Так чи ні? | Так | Ні'), { command: 'poll', args: 'Так чи ні? | Так | Ні' });
 });
