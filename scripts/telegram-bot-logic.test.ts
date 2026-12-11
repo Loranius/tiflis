@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  describeWeatherCode,
+  formatWeather,
+  mentionsWeather,
+  parseOpenMeteo,
+  weatherContext,
+  parseKeyboardButton as parseKeyboardButtonForWeather,
   AI_LIMITS,
   aiQuotaMessage,
   cleanAiAnswer,
@@ -365,4 +371,42 @@ test('aiQuotaMessage: per person, then per chat', () => {
   assert.equal(aiQuotaMessage(0, 0), null);
   assert.match(aiQuotaMessage(AI_LIMITS.perUserPerDay, 0) as string, /вичерпано/);
   assert.match(aiQuotaMessage(1, AI_LIMITS.perChatPerDay) as string, /завтра/);
+});
+
+const OPEN_METEO_SAMPLE = {
+  current: { time: '2026-12-11T20:15', temperature_2m: -3.4, apparent_temperature: -8.1, weather_code: 71, wind_speed_10m: 14.6, precipitation: 0.2 },
+  daily: { time: ['2026-12-11', '2026-12-12'], weather_code: [73, 3], temperature_2m_max: [-1.2, 0.4], temperature_2m_min: [-6.8, -4.5], precipitation_probability_max: [85, 10] },
+};
+
+test('parseOpenMeteo: the numbers the bot needs, or null', () => {
+  const weather = parseOpenMeteo(OPEN_METEO_SAMPLE);
+  assert.ok(weather);
+  assert.equal(weather.now.temp, -3.4);
+  assert.equal(weather.today.rain, 85);
+  assert.equal(weather.tomorrow?.max, 0.4);
+  assert.equal(parseOpenMeteo({}), null);
+  assert.equal(parseOpenMeteo(null), null);
+  assert.equal(parseOpenMeteo({ current: { temperature_2m: 1 } }), null);
+});
+
+test('formatWeather and weatherContext', () => {
+  const weather = parseOpenMeteo(OPEN_METEO_SAMPLE);
+  const text = formatWeather(weather);
+  assert.match(text, /Вінниця зараз:<\/b> -3° \(відчувається як -8°\), сніг/);
+  assert.match(text, /Сьогодні:<\/b> -7°…-1°, сніг, опади 85%/);
+  assert.match(text, /Завтра:<\/b> -4°…0°, хмарно/); // Math.round(-4.5) is -4; -0 prints as 0
+  assert.match(text, /Одягайтеся тепліше/);
+  assert.match(formatWeather(null), /Не вийшло/);
+  assert.match(weatherContext(weather as NonNullable<typeof weather>), /^Погода у Вінниці/);
+  assert.equal(describeWeatherCode(999).text, 'без опадів');
+});
+
+test('weather: command, phrase, button, and questions for the AI', () => {
+  assert.ok(COMMANDS.some((command) => command.command === 'weather'));
+  assert.deepEqual(parseTextCommand('Тифліс погода'), { command: 'weather', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс, яка погода?'), { command: 'weather', args: '' });
+  assert.deepEqual(parseKeyboardButtonForWeather('🌤 Погода'), { command: 'weather', args: '' });
+  assert.ok(mentionsWeather('чи буде завтра дощ?'));
+  assert.ok(mentionsWeather('Що вдягнути на зміну, холодно?'));
+  assert.ok(!mentionsWeather('яке вино до хінкалі'));
 });

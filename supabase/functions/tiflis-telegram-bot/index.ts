@@ -38,7 +38,13 @@ import {
   parseAiQuestion,
   parsePoll,
   formatToday,
+  formatWeather,
   HELP_TEXT,
+  mentionsWeather,
+  parseOpenMeteo,
+  type Weather,
+  WEATHER_URL,
+  weatherContext,
   NL,
   horoscope,
   inDepartment,
@@ -372,6 +378,25 @@ const LUNCH_DAYS: Record<number, { category: string; label: string }> = {
   5: { category: "Пятниця", label: "пʼятниця" },
 };
 
+/** Vinnytsia's weather from Open-Meteo, kept for ten minutes per function instance. */
+let weatherCache: { at: number; value: Weather } | null = null;
+async function getWeather(): Promise<Weather | null> {
+  if (weatherCache && Date.now() - weatherCache.at < 10 * 60_000) return weatherCache.value;
+  try {
+    const response = await fetch(WEATHER_URL, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) {
+      console.error("weather failed", response.status);
+      return weatherCache?.value ?? null;
+    }
+    const value = parseOpenMeteo(await response.json());
+    if (value) weatherCache = { at: Date.now(), value };
+    return value ?? weatherCache?.value ?? null;
+  } catch {
+    console.error("weather unreachable");
+    return weatherCache?.value ?? null;
+  }
+}
+
 /** Today's set lunch, from the menu's «Обіди» section (the same rows the site shows). */
 async function lunch(db: Db): Promise<string> {
   const weekday = new Date(`${kyivDateKey()}T12:00:00Z`).getUTCDay();
@@ -446,6 +471,7 @@ async function simpleAnswer(db: Db, chatId: number, command: string, from: { id:
     case "horoscope": return await horoscopeFor(db, from);
     case "birthdays": return await birthdays(db);
     case "lunch": return await lunch(db);
+    case "weather": return formatWeather(await getWeather());
     case "thanks": return await thanksTop(db, chatId);
     case "notes": return await listNotes(db, chatId);
     case "roles": return formatRoles(await chatMembers(db, chatId));
@@ -645,14 +671,18 @@ async function aiUsageToday(db: Db, chatId: number, tgId: number): Promise<{ use
   return { user: user.count ?? 0, chat: chat.count ?? 0 };
 }
 
-async function groqAnswer(question: string): Promise<{ ok: true; text: string } | { ok: false; status: number }> {
+async function groqAnswer(question: string, context: string[]): Promise<{ ok: true; text: string } | { ok: false; status: number }> {
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
       body: JSON.stringify({
         model: GROQ_MODEL,
-        messages: [{ role: "system", content: AI_SYSTEM_PROMPT }, { role: "user", content: question }],
+        messages: [
+          { role: "system", content: AI_SYSTEM_PROMPT },
+          ...context.map((content) => ({ role: "system", content })),
+          { role: "user", content: question },
+        ],
         temperature: 0.6,
         max_completion_tokens: 900,
         reasoning_effort: "low",
@@ -682,7 +712,13 @@ async function askAi(db: Db, chatId: number, tgId: number, question: string, rep
   // Counted before the call, so a burst cannot get past the limit.
   await db.from("telegram_ai_requests").insert({ chat_id: chatId, tg_id: tgId, day: kyivDateKey() });
   await tg("sendChatAction", { chat_id: chatId, action: "typing" });
-  const answer = await groqAnswer(text);
+  // Facts the model cannot know: only when the question needs them (tokens are scarce on the free plan).
+  const context: string[] = [];
+  if (mentionsWeather(text)) {
+    const weather = await getWeather();
+    if (weather) context.push(weatherContext(weather));
+  }
+  const answer = await groqAnswer(text, context);
   if (!answer.ok) {
     console.error("groq failed", answer.status);
     const why = answer.status === 429 ? "Забагато питань за хвилину — спробуй трохи згодом." : "Не вийшло достукатися до ШІ. Спробуй ще раз за хвилину.";
@@ -778,6 +814,7 @@ async function onMessage(db: Db, message: Update) {
     case "horoscope":
     case "birthdays":
     case "lunch":
+    case "weather":
     case "thanks":
     case "notes":
     case "roles":
@@ -927,6 +964,11 @@ Deno.serve(async (req: Request) => {
     }
     if (body.action === "setup" && typeof body.url === "string" && body.url.startsWith("https://")) return json(await setup(body.url));
     if (body.action === "restore") return json(await restoreLegacy());
+    // A check of the weather source from the database (no chat is touched).
+    if (body.action === "weather") {
+      const weather = await getWeather();
+      return json({ ok: Boolean(weather), text: formatWeather(weather), context: weather ? weatherContext(weather) : null });
+    }
     // Shows the keyboard in one enabled staff chat (the owner asked in the session).
     if (body.action === "keyboard" && Number.isSafeInteger(body.chat_id)) {
       const db: Db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });

@@ -43,6 +43,7 @@ const DEPARTMENT_ROLES: Record<Exclude<Department, 'all'>, RoleKey[]> = {
 export const COMMANDS: Array<{ command: string; description: string }> = [
   { command: 'today', description: 'Хто сьогодні на зміні' },
   { command: 'lunch', description: 'Комплексний обід на сьогодні' },
+  { command: 'weather', description: 'Погода у Вінниці' },
   { command: 'who', description: 'Хто сьогодні…? /who миє посуд' },
   { command: 'best', description: 'Найкращий офіціант дня' },
   { command: 'birthdays', description: 'Найближчі дні народження' },
@@ -65,7 +66,7 @@ export const HELP_TEXT = [
   '',
   '<b>Робоче</b>',
   '/today — хто сьогодні на зміні',
-  '/lunch — комплексний обід на сьогодні',
+  '/lunch — комплексний обід · /weather — погода у Вінниці',
   '/all — покликати всіх у чаті',
   '/poll Питання | Так | Ні — опитування (видно, хто як відповів)',
   '',
@@ -437,6 +438,8 @@ const TEXT_ALIASES: Array<[string, string]> = [
   ['комплекс', 'lunch'],
   ['обід', 'lunch'],
   ['обіди', 'lunch'],
+  ['яка погода', 'weather'],
+  ['погода', 'weather'],
   ['подяки', 'thanks'],
   ['нотатки', 'notes'],
   ['ролі', 'roles'],
@@ -536,6 +539,7 @@ const MENU: Record<string, MenuView> = {
       '',
       line('Тифліс хто на зміні', 'today', 'хто сьогодні працює'),
       line('Тифліс обід', 'lunch', 'комплексний обід на сьогодні'),
+      line('Тифліс погода', 'weather', 'погода у Вінниці'),
       line('Тифліс найкращий', 'best', 'найкращий офіціант дня'),
       line('Тифліс днюхи', 'birthdays', 'найближчі дні народження'),
       line('Тифліс всі', 'all', 'покликати всіх у чаті'),
@@ -543,6 +547,7 @@ const MENU: Record<string, MenuView> = {
     ].join(NL),
     keyboard: [
       [{ text: '🗓 Хто на зміні', callback_data: 'do:today' }, { text: '🥗 Обід', callback_data: 'do:lunch' }],
+      [{ text: '🌤 Погода', callback_data: 'do:weather' }],
       [{ text: '🏆 Найкращий', callback_data: 'do:best' }, { text: '🎂 Днюхи', callback_data: 'do:birthdays' }],
       [BACK],
     ],
@@ -594,7 +599,7 @@ export function menuView(section: string): MenuView {
 }
 
 /** Commands a menu button may run: no arguments, nobody is called. */
-export const MENU_ACTIONS = ['today', 'lunch', 'best', 'birthdays', 'horoscope', 'thanks', 'notes', 'roles', 'help'];
+export const MENU_ACTIONS = ['today', 'lunch', 'weather', 'best', 'birthdays', 'horoscope', 'thanks', 'notes', 'roles', 'help'];
 
 /** «menu:fun» → { kind: 'menu', value: 'fun' }; «do:today» → { kind: 'do', value: 'today' }. */
 export function parseMenuData(data: string): { kind: 'menu' | 'do'; value: string } | null {
@@ -615,7 +620,7 @@ const KEYBOARD: Array<Array<[string, string]>> = [
   [['🏆 Найкращий', 'best'], ['🔮 Гороскоп', 'horoscope']],
   [['🎂 Днюхи', 'birthdays'], ['🙏 Топ подяк', 'thanks']],
   [['🗒 Нотатки', 'notes'], ['👥 Хто є хто', 'roles']],
-  [['📋 Усі команди', 'sections']],
+  [['🌤 Погода', 'weather'], ['📋 Усі команди', 'sections']],
 ];
 
 /**
@@ -731,11 +736,12 @@ export const AI_LIMITS = { perUserPerDay: 20, perChatPerDay: 150, question: 1000
  * never names, shifts or anything else from the portal.
  */
 export const AI_SYSTEM_PROMPT = [
-  'Ти — бот Тифліс у робочому Telegram-чаті команди грузинського ресторану «Тифліс» в Україні.',
+  'Ти — бот Тифліс у робочому Telegram-чаті команди грузинського ресторану «Тифліс» у Вінниці.',
   'Відповідай українською, на «ти», коротко: до 5 речень, якщо не просять докладніше.',
   'Допомагай з роботою в залі, на кухні й у барі: грузинська кухня, вина, сервіс, гості, рецепти, побутові питання.',
   'Можна легкий гумор про роботу, без образ.',
   'Не вигадуй факти про сам ресторан (графік, ціни, акції, людей) — скажи, що цього не знаєш, і порадь /today, /lunch або адміна.',
+  'Про погоду кажи лише за даними, які тобі дали; якщо їх немає — порадь /weather.',
   'Не обговорюй зарплати й гроші співробітників.',
   'Пиши звичайним текстом без Markdown: без зірочок, решіток і таблиць.',
 ].join(NL);
@@ -777,4 +783,106 @@ export function aiQuotaMessage(userCount: number, chatCount: number): string | n
   if (userCount >= AI_LIMITS.perUserPerDay) return `🤖 На сьогодні твої ${AI_LIMITS.perUserPerDay} питань вичерпано. Завтра я знову весь твій.`;
   if (chatCount >= AI_LIMITS.perChatPerDay) return '🤖 Чат сьогодні вже наговорився зі мною досхочу. Повернуся завтра.';
   return null;
+}
+
+/* ─── Weather in Vinnytsia (/weather, «Тифліс погода», and for the AI; owner, December 2026) ─── */
+
+/** Open-Meteo: free, no key. Vinnytsia city centre. */
+export const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=49.2331&longitude=28.4682'
+  + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation'
+  + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+  + '&timezone=Europe%2FKyiv&forecast_days=2';
+
+export type WeatherDay = { code: number; max: number; min: number; rain: number | null };
+export type Weather = {
+  time: string;
+  now: { temp: number; feels: number; code: number; wind: number };
+  today: WeatherDay;
+  tomorrow: WeatherDay | null;
+};
+
+/** WMO weather codes (Open-Meteo) → emoji and words. */
+const WEATHER_CODES: Array<[number[], string, string]> = [
+  [[0], '☀️', 'ясно'],
+  [[1], '🌤', 'переважно ясно'],
+  [[2], '⛅', 'мінлива хмарність'],
+  [[3], '☁️', 'хмарно'],
+  [[45, 48], '🌫', 'туман'],
+  [[51, 53, 55, 56, 57], '🌦', 'мряка'],
+  [[61, 63, 80, 81], '🌧', 'дощ'],
+  [[65, 82], '🌧', 'сильний дощ'],
+  [[66, 67], '🌧', 'крижаний дощ'],
+  [[71, 73, 77, 85], '🌨', 'сніг'],
+  [[75, 86], '❄️', 'сильний сніг'],
+  [[95], '⛈', 'гроза'],
+  [[96, 99], '⛈', 'гроза з градом'],
+];
+
+export function describeWeatherCode(code: number): { emoji: string; text: string } {
+  const found = WEATHER_CODES.find(([codes]) => codes.includes(code));
+  return found ? { emoji: found[1], text: found[2] } : { emoji: '🌡', text: 'без опадів' };
+}
+
+const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/** Open-Meteo's JSON → the few numbers the bot shows; null when anything needed is missing. */
+export function parseOpenMeteo(data: unknown): Weather | null {
+  // deno-lint-ignore no-explicit-any
+  const json = data as any;
+  const current = json?.current;
+  const daily = json?.daily;
+  const day = (index: number): WeatherDay | null => {
+    const max = finite(daily?.temperature_2m_max?.[index]);
+    const min = finite(daily?.temperature_2m_min?.[index]);
+    const code = finite(daily?.weather_code?.[index]);
+    if (max === null || min === null || code === null) return null;
+    return { code, max, min, rain: finite(daily?.precipitation_probability_max?.[index]) };
+  };
+  const temp = finite(current?.temperature_2m);
+  const feels = finite(current?.apparent_temperature);
+  const code = finite(current?.weather_code);
+  const wind = finite(current?.wind_speed_10m);
+  const today = day(0);
+  if (temp === null || feels === null || code === null || wind === null || !today) return null;
+  return { time: String(current.time ?? ''), now: { temp, feels, code, wind }, today, tomorrow: day(1) };
+}
+
+const degrees = (value: number) => {
+  const rounded = Math.round(value);
+  return `${rounded > 0 ? '+' : ''}${rounded}°`;
+};
+
+function dayLine(label: string, day: WeatherDay): string {
+  const sky = describeWeatherCode(day.code);
+  const rain = day.rain !== null && day.rain >= 20 ? `, опади ${day.rain}%` : '';
+  return `${sky.emoji} <b>${label}:</b> ${degrees(day.min)}…${degrees(day.max)}, ${sky.text}${rain}`;
+}
+
+/** «/weather»: now, today and tomorrow in Vinnytsia. */
+export function formatWeather(weather: Weather | null): string {
+  if (!weather) return '🌡 Не вийшло дізнатися погоду. Спробуй трохи згодом.';
+  const sky = describeWeatherCode(weather.now.code);
+  const lines = [
+    `${sky.emoji} <b>Вінниця зараз:</b> ${degrees(weather.now.temp)} (відчувається як ${degrees(weather.now.feels)}), ${sky.text}, вітер ${Math.round(weather.now.wind)} км/год`,
+    dayLine('Сьогодні', weather.today),
+  ];
+  if (weather.tomorrow) lines.push(dayLine('Завтра', weather.tomorrow));
+  const coldTip = weather.now.feels <= -5 ? '🧣 Одягайтеся тепліше дорогою на зміну.' : '';
+  const rainTip = Math.max(weather.today.rain ?? 0, weather.tomorrow?.rain ?? 0) >= 60 ? '☂️ Не забудь парасолю.' : '';
+  return [...lines, coldTip || rainTip].filter(Boolean).join(NL);
+}
+
+/** The same numbers as one plain line, for the AI's context. */
+export function weatherContext(weather: Weather): string {
+  const part = (label: string, day: WeatherDay) => `${label}: від ${degrees(day.min)} до ${degrees(day.max)}, ${describeWeatherCode(day.code).text}${day.rain !== null ? `, ймовірність опадів ${day.rain}%` : ''}`;
+  const now = `зараз ${degrees(weather.now.temp)}, відчувається як ${degrees(weather.now.feels)}, ${describeWeatherCode(weather.now.code).text}, вітер ${Math.round(weather.now.wind)} км/год`;
+  return [`Погода у Вінниці (Open-Meteo, ${weather.time}): ${now}`, part('сьогодні', weather.today), weather.tomorrow ? part('завтра', weather.tomorrow) : ''].filter(Boolean).join('; ') + '.';
+}
+
+const WEATHER_WORDS = ['погод', 'дощ', 'сніг', 'снiг', 'мороз', 'холодн', 'тепло', 'спека', 'спекот', 'парасол', 'температур', 'градус', 'вітер', 'вітря', 'гроза', 'туман', 'ожелед', 'одягнут', 'вдягнут', 'weather'];
+
+/** A question about the weather: the AI gets today's forecast with it. */
+export function mentionsWeather(text: string): boolean {
+  const value = (text || '').toLowerCase();
+  return WEATHER_WORDS.some((word) => value.includes(word));
 }
