@@ -401,6 +401,15 @@ test('formatWeather and weatherContext', () => {
   assert.equal(describeWeatherCode(999).text, 'без опадів');
 });
 
+test('formatWeather: snow gets a snow tip, rain an umbrella', () => {
+  const mild = { ...OPEN_METEO_SAMPLE, current: { ...OPEN_METEO_SAMPLE.current, apparent_temperature: -3 } };
+  const snowy = formatWeather(parseOpenMeteo(mild));
+  assert.match(snowy, /Сніжно й слизько/);
+  assert.doesNotMatch(snowy, /парасол/);
+  const rainy = formatWeather(parseOpenMeteo({ ...mild, daily: { ...mild.daily, weather_code: [63, 3] } }));
+  assert.match(rainy, /парасолю/);
+});
+
 test('weather: command, phrase, button, and questions for the AI', () => {
   assert.ok(COMMANDS.some((command) => command.command === 'weather'));
   assert.deepEqual(parseTextCommand('Тифліс погода'), { command: 'weather', args: '' });

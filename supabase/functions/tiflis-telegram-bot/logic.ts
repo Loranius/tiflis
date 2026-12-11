@@ -818,6 +818,8 @@ const WEATHER_CODES: Array<[number[], string, string]> = [
   [[96, 99], '⛈', 'гроза з градом'],
 ];
 
+const SNOW_CODES = [71, 73, 75, 77, 85, 86];
+
 export function describeWeatherCode(code: number): { emoji: string; text: string } {
   const found = WEATHER_CODES.find(([codes]) => codes.includes(code));
   return found ? { emoji: found[1], text: found[2] } : { emoji: '🌡', text: 'без опадів' };
@@ -868,7 +870,10 @@ export function formatWeather(weather: Weather | null): string {
   ];
   if (weather.tomorrow) lines.push(dayLine('Завтра', weather.tomorrow));
   const coldTip = weather.now.feels <= -5 ? '🧣 Одягайтеся тепліше дорогою на зміну.' : '';
-  const rainTip = Math.max(weather.today.rain ?? 0, weather.tomorrow?.rain ?? 0) >= 60 ? '☂️ Не забудь парасолю.' : '';
+  const wet = [weather.today, weather.tomorrow].filter((day): day is WeatherDay => Boolean(day) && (day?.rain ?? 0) >= 60);
+  // Snow wants boots, not an umbrella.
+  const snowy = wet.some((day) => SNOW_CODES.includes(day.code));
+  const rainTip = !wet.length ? '' : snowy ? '❄️ Сніжно й слизько — обережно дорогою.' : '☂️ Не забудь парасолю.';
   return [...lines, coldTip || rainTip].filter(Boolean).join(NL);
 }
 
