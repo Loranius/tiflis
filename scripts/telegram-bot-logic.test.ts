@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AI_LIMITS,
+  aiQuotaMessage,
+  cleanAiAnswer,
+  parseAiQuestion,
   parsePoll,
   POLL_LIMITS,
   retryDelayMs,
@@ -331,4 +335,34 @@ test('poll is a command, a phrase and a help line', () => {
   assert.ok(COMMANDS.some((command) => command.command === 'poll'));
   assert.ok(HELP_TEXT.includes('/poll'));
   assert.deepEqual(parseTextCommand('Тифліс опитування Так чи ні? | Так | Ні'), { command: 'poll', args: 'Так чи ні? | Так | Ні' });
+});
+
+test('parseAiQuestion: «Тифліс, …» that is not a command goes to the AI', () => {
+  assert.equal(parseAiQuestion('Тифліс, яке вино до хінкалі?'), 'яке вино до хінкалі?');
+  assert.equal(parseAiQuestion('Тифліс як справи'), 'як справи');
+  assert.equal(parseAiQuestion('tiflis what is chacha'), 'what is chacha');
+  assert.equal(parseAiQuestion('Тифліс'), null);
+  assert.equal(parseAiQuestion('я був у Тифліс вчора'), null);
+  assert.equal(parseAiQuestion('Тифліс стоп хачапурі'), null);
+  assert.equal(parseAiQuestion('Тифліс кухня'), null);
+  assert.equal(parseTextCommand('Тифліс як справи'), null); // commands are tried first; this one has none
+});
+
+test('ask is a command with a help line', () => {
+  assert.ok(COMMANDS.some((command) => command.command === 'ask'));
+  assert.ok(HELP_TEXT.includes('/ask'));
+});
+
+test('cleanAiAnswer: plain text, capped', () => {
+  assert.equal(cleanAiAnswer('## Вино\n\n\n\n**Сапераві** — ідеально'), ' Вино\n\nСапераві — ідеально'.trim());
+  const long = cleanAiAnswer('а'.repeat(AI_LIMITS.answer + 50));
+  assert.equal(long.length, AI_LIMITS.answer);
+  assert.ok(long.endsWith('…'));
+  assert.equal(cleanAiAnswer(''), '');
+});
+
+test('aiQuotaMessage: per person, then per chat', () => {
+  assert.equal(aiQuotaMessage(0, 0), null);
+  assert.match(aiQuotaMessage(AI_LIMITS.perUserPerDay, 0) as string, /вичерпано/);
+  assert.match(aiQuotaMessage(1, AI_LIMITS.perChatPerDay) as string, /завтра/);
 });

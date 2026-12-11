@@ -52,6 +52,7 @@ export const COMMANDS: Array<{ command: string; description: string }> = [
   { command: 'roles', description: 'Хто є хто' },
   { command: 'all', description: 'Покликати всіх у чаті' },
   { command: 'poll', description: 'Опитування: /poll Питання | Так | Ні' },
+  { command: 'ask', description: 'Спитати ШІ: /ask яке вино до хінкалі?' },
   { command: 'menu', description: 'Кнопки під полем вводу' },
   { command: 'help', description: 'Що я вмію' },
   { command: 'note', description: 'Зберегти нотатку (адмін): /note wifi текст' },
@@ -80,7 +81,7 @@ export const HELP_TEXT = [
   '/role кухар — відповіддю на повідомлення людини; /role - — прибрати',
   '',
   '💬 Можна й словами: <i>Тифліс хто на зміні</i> · <i>Тифліс обід</i> · <i>Тифліс хто миє посуд</i>',
-  '',
+  '🤖 Будь-яке інше питання — відповість ШІ: <i>Тифліс, яке вино до хінкалі?</i> або /ask питання',
   'Ролі я беру з порталу Тифлісу. Кого там немає — адмін призначає вручну.',
 ].join(NL);
 
@@ -718,4 +719,62 @@ export function parsePoll(args: string): { ok: true; poll: PollDraft } | { ok: f
   const long = options.find((option) => option.length > POLL_LIMITS.option);
   if (long) return { ok: false, error: `📊 Варіант «${escapeHtml(long.slice(0, 30))}…» задовгий: до ${POLL_LIMITS.option} символів.` };
   return { ok: true, poll: { question, options, anonymous, multiple } };
+}
+
+/* ─── Questions to the AI (/ask, «Тифліс, …»; owner, December 2026) ─── */
+
+/** A day's share of the free Groq plan (1000 requests a day): per person and per chat. */
+export const AI_LIMITS = { perUserPerDay: 20, perChatPerDay: 150, question: 1000, answer: 3500 };
+
+/**
+ * Who the bot is when it answers. Only the question goes to the AI service:
+ * never names, shifts or anything else from the portal.
+ */
+export const AI_SYSTEM_PROMPT = [
+  'Ти — бот Тифліс у робочому Telegram-чаті команди грузинського ресторану «Тифліс» в Україні.',
+  'Відповідай українською, на «ти», коротко: до 5 речень, якщо не просять докладніше.',
+  'Допомагай з роботою в залі, на кухні й у барі: грузинська кухня, вина, сервіс, гості, рецепти, побутові питання.',
+  'Можна легкий гумор про роботу, без образ.',
+  'Не вигадуй факти про сам ресторан (графік, ціни, акції, людей) — скажи, що цього не знаєш, і порадь /today, /lunch або адміна.',
+  'Не обговорюй зарплати й гроші співробітників.',
+  'Пиши звичайним текстом без Markdown: без зірочок, решіток і таблиць.',
+].join(NL);
+
+export const AI_USAGE = [
+  '🤖 Спитай мене що завгодно:',
+  '<code>/ask як правильно подати хачапурі по-аджарськи?</code>',
+  'Або просто: <code>Тифліс, яке вино до хінкалі?</code>',
+].join(NL);
+
+/** First words after the name that belonged to removed commands: stay quiet, as before. */
+const AI_QUIET_WORDS = ['стоп', 'кухня', 'бар', 'офіціанти', 'хостес', 'адміни', 'адмін'];
+
+/**
+ * «Тифліс, яке вино до хінкалі?» → the question, when no command phrase matched
+ * (parseTextCommand is tried first). null for anything else.
+ */
+export function parseAiQuestion(text: string): string | null {
+  const words = splitWords(text);
+  if (words.length < 2 || !BOT_NAMES.includes(bare(words[0] as string))) return null;
+  if (AI_QUIET_WORDS.includes(bare(words[1] as string))) return null;
+  return words.slice(1).join(' ').trim() || null;
+}
+
+/** The model's answer as plain chat text: Markdown marks dropped, length capped. */
+export function cleanAiAnswer(text: string): string {
+  const lines = String(text ?? '').split(NL).map((row) => {
+    let value = row.replaceAll('**', '').replaceAll('__', '');
+    while (value.startsWith('#')) value = value.slice(1);
+    return value.trimEnd();
+  });
+  let answer = lines.join(NL).trim();
+  while (answer.includes(NL + NL + NL)) answer = answer.replaceAll(NL + NL + NL, NL + NL);
+  return answer.length > AI_LIMITS.answer ? answer.slice(0, AI_LIMITS.answer - 1).trimEnd() + '…' : answer;
+}
+
+/** Why a question is not sent today, or null when it may go. */
+export function aiQuotaMessage(userCount: number, chatCount: number): string | null {
+  if (userCount >= AI_LIMITS.perUserPerDay) return `🤖 На сьогодні твої ${AI_LIMITS.perUserPerDay} питань вичерпано. Завтра я знову весь твій.`;
+  if (chatCount >= AI_LIMITS.perChatPerDay) return '🤖 Чат сьогодні вже наговорився зі мною досхочу. Повернуся завтра.';
+  return null;
 }

@@ -1,7 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
+  AI_LIMITS,
+  AI_SYSTEM_PROMPT,
+  AI_USAGE,
+  aiQuotaMessage,
   chunk,
+  cleanAiAnswer,
   COMMANDS,
   dailyPick,
   type Department,
@@ -30,6 +35,7 @@ import {
   parseHashtagNote,
   parseNoteArgs,
   parseNoteName,
+  parseAiQuestion,
   parsePoll,
   formatToday,
   HELP_TEXT,
@@ -62,6 +68,10 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const CRON_SECRET = Deno.env.get("BIRTHDAY_CRON_SECRET") ?? "";
+/** Groq's free plan (console.groq.com); without the key /ask says the AI is not connected. */
+const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const GROQ_MODEL = Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b";
+const AI_TIMEOUT_MS = 25_000;
 const MENTIONS_PER_MESSAGE = 40;
 const MEMBER_STATUSES = new Set(["creator", "administrator", "member", "restricted"]);
 
@@ -623,6 +633,65 @@ async function sendPoll(chatId: number, args: string, replyTo: number) {
   if (!result.ok) await send(chatId, "📊 Не вийшло створити опитування. Перевір, чи в мене є право надсилати опитування в цьому чаті.", replyTo);
 }
 
+/* ─── Questions to the AI (Groq) ─── */
+
+/** Asks today: by this person, and in the whole chat (Kyiv day). */
+async function aiUsageToday(db: Db, chatId: number, tgId: number): Promise<{ user: number; chat: number }> {
+  const day = kyivDateKey();
+  const [user, chat] = await Promise.all([
+    db.from("telegram_ai_requests").select("id", { count: "exact", head: true }).eq("chat_id", chatId).eq("day", day).eq("tg_id", tgId),
+    db.from("telegram_ai_requests").select("id", { count: "exact", head: true }).eq("chat_id", chatId).eq("day", day),
+  ]);
+  return { user: user.count ?? 0, chat: chat.count ?? 0 };
+}
+
+async function groqAnswer(question: string): Promise<{ ok: true; text: string } | { ok: false; status: number }> {
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [{ role: "system", content: AI_SYSTEM_PROMPT }, { role: "user", content: question }],
+        temperature: 0.6,
+        max_completion_tokens: 900,
+        reasoning_effort: "low",
+        include_reasoning: false,
+      }),
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+    });
+    if (!response.ok) return { ok: false, status: response.status };
+    const data = await response.json();
+    const text = cleanAiAnswer(data?.choices?.[0]?.message?.content ?? "");
+    return text ? { ok: true, text } : { ok: false, status: 204 };
+  } catch {
+    return { ok: false, status: 0 }; // timeout or network
+  }
+}
+
+/** «/ask …» or «Тифліс, …»: only the question text leaves for Groq, never who asked. */
+async function askAi(db: Db, chatId: number, tgId: number, question: string, replyTo: number, explicit: boolean) {
+  const text = question.trim();
+  if (!text) return void await send(chatId, AI_USAGE, replyTo);
+  // Until the key is set, «Тифліс, …» stays as quiet as before; only /ask explains.
+  if (!GROQ_API_KEY) return explicit ? void await send(chatId, "🤖 ШІ ще не підключено: адмін має додати ключ Groq у налаштуваннях.", replyTo) : undefined;
+  if (text.length > AI_LIMITS.question) return void await send(chatId, `🤖 Задовге питання: до ${AI_LIMITS.question} символів.`, replyTo);
+  const usage = await aiUsageToday(db, chatId, tgId);
+  const quota = aiQuotaMessage(usage.user, usage.chat);
+  if (quota) return void await send(chatId, quota, replyTo);
+  // Counted before the call, so a burst cannot get past the limit.
+  await db.from("telegram_ai_requests").insert({ chat_id: chatId, tg_id: tgId, day: kyivDateKey() });
+  await tg("sendChatAction", { chat_id: chatId, action: "typing" });
+  const answer = await groqAnswer(text);
+  if (!answer.ok) {
+    console.error("groq failed", answer.status);
+    const why = answer.status === 429 ? "Забагато питань за хвилину — спробуй трохи згодом." : "Не вийшло достукатися до ШІ. Спробуй ще раз за хвилину.";
+    return void await send(chatId, `🤖 ${why}`, replyTo);
+  }
+  // Plain text: the model's words are not HTML.
+  await tg("sendMessage", { chat_id: chatId, text: answer.text, disable_web_page_preview: true, reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } });
+}
+
 /* ─── Updates ─── */
 
 async function ensureChat(db: Db, chat: { id: number; title?: string }) {
@@ -664,7 +733,11 @@ async function onMessage(db: Db, message: Update) {
   await me();
   // «/command», or — in an enabled chat — a keyboard button or «Тифліс …» in plain text (like Iris).
   const human = state.enabled && message.from && !message.from.is_bot;
-  const parsed = parseCommand(text, botUsername) ?? (human ? parseKeyboardButton(text) ?? parseTextCommand(text) : null);
+  const aiQuestion = (value: string) => {
+    const question = parseAiQuestion(value);
+    return question ? { command: "ask", args: question, fromText: true } : null;
+  };
+  const parsed = parseCommand(text, botUsername) ?? (human ? parseKeyboardButton(text) ?? parseTextCommand(text) ?? aiQuestion(text) : null);
   if (state.enabled) {
     for (const user of message.new_chat_members ?? []) await welcome(db, chat.id, user);
   }
@@ -717,6 +790,8 @@ async function onMessage(db: Db, message: Update) {
       return void await send(chat.id, await who(db, chat.id, parsed.args), replyTo);
     case "poll":
       return await sendPoll(chat.id, parsed.args, replyTo);
+    case "ask":
+      return await askAi(db, chat.id, message.from.id, parsed.args, replyTo, !("fromText" in parsed));
     case "note":
       return await saveNote(db, chat.id, message, parsed.args);
     case "delnote":
