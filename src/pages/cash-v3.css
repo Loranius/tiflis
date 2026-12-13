@@ -26,7 +26,7 @@
 }
 
 :is(.cv3, .cv3-sheet-backdrop) ::selection {
-  background: rgba(209, 180, 107, 0.35);
+  background: color-mix(in srgb, var(--t-gold) 35%, transparent);
   color: var(--t-text);
 }
 
@@ -54,29 +54,24 @@
   white-space: nowrap;
 }
 
-/* Month + worker bar */
+/* Tab row, then the month switcher on its own line (variant A, #a-cash) */
 .cv3-bar {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
   gap: 12px;
   border-bottom: 1px solid var(--t-line);
-}
-
-.cv3-bar .cv3-month {
-  padding-bottom: 6px;
 }
 
 .cv3-month {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .cv3-month strong {
-  min-width: 76px;
   text-align: center;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -205,7 +200,8 @@
   opacity: 0.6;
 }
 
-.cv3-main {
+.cv3-main,
+.cv3-side {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -258,7 +254,8 @@
   color: var(--t-gold);
 }
 
-.cv3-payout-sum span {
+/* The currency sign only: CountUp's number is a span too and keeps the full size. */
+.cv3-payout-sum > span:last-child {
   font-size: 0.5em;
   font-weight: 600;
   letter-spacing: 0;
@@ -268,7 +265,7 @@
   color: var(--t-text);
 }
 
-.cv3-place .cv3-payout-sum span {
+.cv3-place .cv3-payout-sum > span:last-child {
   font-size: 18px;
   font-weight: 500;
   color: var(--t-text-2);
@@ -306,6 +303,14 @@
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--t-text-3);
+}
+
+.cv3-payout .cv3-note {
+  margin-top: 4px;
+}
+
+.cv3-note span {
+  display: block;
 }
 
 /* Stat tiles */
@@ -374,7 +379,7 @@
 }
 
 .cv3-primary:hover:not(:disabled) {
-  background: #DCC07A;
+  background: var(--t-gold-hover);
 }
 
 .cv3-primary:active:not(:disabled) {
@@ -437,7 +442,7 @@
   left: 0;
   right: 0;
   bottom: calc(var(--label-h) + (var(--chart-h) - var(--label-h)) * var(--avg));
-  border-top: 1px dashed rgba(244, 238, 226, 0.22);
+  border-top: 1px dashed color-mix(in srgb, var(--t-text) 22%, transparent);
   pointer-events: none;
   z-index: 1;
 }
@@ -491,7 +496,7 @@
   width: 100%;
   height: 100%;
   border-radius: 6px 6px 3px 3px;
-  background: #5A5751;
+  background: var(--t-chart-bar);
   /* The fill is always full height; clip-path reveals the day's share, so no layout per frame. */
   transition: background 0.15s ease, clip-path 0.35s var(--t-ease-out);
 }
@@ -501,15 +506,15 @@
 }
 
 .cv3-day:not(:disabled):hover .cv3-bar-fill {
-  background: #6E6A63;
+  background: var(--t-chart-bar-hover);
 }
 
 .cv3-day.is-best:not(:disabled):hover .cv3-bar-fill {
-  background: #DCC07A;
+  background: var(--t-gold-hover);
 }
 
 .cv3-day:not(:disabled):hover .cv3-bar-track {
-  background: linear-gradient(to top, #4A4844 3px, transparent 3px);
+  background: linear-gradient(to top, var(--t-chart-bar) 3px, transparent 3px);
 }
 
 .cv3-day-num {
@@ -713,7 +718,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--t-radius-m);
-  background: rgba(229, 139, 128, 0.12);
+  background: var(--t-down-tint);
   color: var(--t-down-text);
   font-size: 14px;
 }
@@ -766,7 +771,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(8, 8, 7, 0.62);
+  background: var(--t-scrim);
 }
 
 .cv3-sheet {
@@ -941,7 +946,7 @@
   justify-content: center;
   gap: 6px;
   padding: 0 16px;
-  border: 1px solid rgba(229, 139, 128, 0.35);
+  border: 1px solid color-mix(in srgb, var(--t-down) 35%, transparent);
   border-radius: var(--t-radius-m);
   background: transparent;
   color: var(--t-down);
@@ -952,7 +957,7 @@
 .cv3-danger.is-confirm {
   background: var(--t-down);
   border-color: var(--t-down);
-  color: #1A1918;
+  color: var(--t-on-gold);
 }
 
 .cv3-sheet.tiflis-modal-surface {
@@ -988,23 +993,18 @@
     max-width: 520px;
   }
 
+  /* Two columns: the left stack keeps its own 14px rhythm however tall «Записи» grows. */
   .cv3-overview .cv3-main {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    grid-template-areas:
-      'payout records'
-      'stats records'
-      'action records'
-      'chart records';
     align-items: start;
-    gap: 14px 20px;
+    gap: 20px;
   }
 
-  .cv3-overview .cv3-payout { grid-area: payout; }
-  .cv3-overview .cv3-stats { grid-area: stats; }
-  .cv3-overview > .cv3-main > .cv3-primary { grid-area: action; }
-  .cv3-overview .cv3-chart-card { grid-area: chart; }
-  .cv3-overview .cv3-records { grid-area: records; }
+  .cv3-overview .cv3-side {
+    align-self: start;
+    gap: 14px;
+  }
 
   .cv3-top .cv3-main {
     display: grid;
@@ -1135,16 +1135,19 @@
   color: var(--t-text-3);
   white-space: nowrap;
 }
-.cv3-cal-day.has-cash { background: rgba(110, 168, 120, 0.14); }
-.cv3-cal-day.has-cash .cv3-cal-sum { color: #9CCB9F; }
-.cv3-cal-day.is-best { background: var(--t-gold-tint, rgba(209, 180, 107, 0.16)); border-color: rgba(209, 180, 107, 0.45); }
+.cv3-cal-day.has-cash { background: color-mix(in srgb, var(--t-up) 14%, var(--t-surface-2)); }
+.cv3-cal-day.has-cash .cv3-cal-sum { color: var(--t-up); }
+.cv3-cal-day.is-best { background: color-mix(in srgb, var(--t-gold) 12%, var(--t-surface-2)); border-color: color-mix(in srgb, var(--t-gold) 45%, transparent); }
 .cv3-cal-day.is-best .cv3-cal-sum { color: var(--t-gold); }
 .cv3-cal-day.is-today { border-color: var(--t-gold); }
-.cv3-cal-day.is-out { opacity: 0.38; }
+/* Days outside the chosen half step back without fading below 4.5:1: no fill, quieter number. */
+.cv3-cal-day.is-out { background: transparent; border-color: var(--t-line); }
+.cv3-cal-day.is-out .cv3-cal-num { color: var(--t-text-3); font-weight: 500; }
+.cv3-cal-day.is-today.is-out { border-color: var(--t-gold); }
 .cv3-cal-day:disabled { cursor: default; }
 .cv3-cal-day:disabled:not(.has-cash) { background: transparent; }
 .cv3-cal-day:not(:disabled):hover { background: var(--t-surface-3); }
-.cv3-cal-day.has-cash:not(:disabled):hover { background: rgba(110, 168, 120, 0.22); }
+.cv3-cal-day.has-cash:not(:disabled):hover { background: color-mix(in srgb, var(--t-up) 18%, var(--t-surface-2)); }
 
 @media (min-width: 640px) {
   .cv3-cal-day { min-height: 58px; }

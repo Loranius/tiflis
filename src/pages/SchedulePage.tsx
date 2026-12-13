@@ -19,7 +19,7 @@ import { canPerform } from '../lib/acl';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { getKyivDateKey } from '../lib/time';
 import './schedule-v3.css';
-import { TabLine } from '../lib/motion';
+import { SegThumb } from '../lib/motion';
 import { dateForDay, formatDay, isWorkingShift, moveMonth, parseMonth } from '../lib/calendar';
 
 type ShiftCode = '' | 'Р' | 'Х' | 'О' | 'СН' | 'Б' | 'С' | 'Р/Б' | 'СН/Б' | 'С/Р' | 'С/Б' | 'Д';
@@ -344,17 +344,53 @@ export function SchedulePage() {
 
   return (
     <div className={`sv3${brush !== null && scope === 'team' ? ' has-brush' : ''}`}>
-      <div className="sv3-bar">
-        <div className="sv3-tabs" role="tablist" aria-label="Режим графіка">
-          <button type="button" role="tab" aria-selected={scope === 'team'} className={`tm-tab${scope === 'team' ? ' is-on' : ''}`} onClick={() => setScope('team')}>Команда{scope === 'team' ? <TabLine group="schedule-scope" /> : null}</button>
-          <button type="button" role="tab" aria-selected={scope === 'mine'} className={`tm-tab${scope === 'mine' ? ' is-on' : ''}`} onClick={() => { setScope('mine'); setBrush(null); }} disabled={!me}>Мій графік{scope === 'mine' ? <TabLine group="schedule-scope" /> : null}</button>
-        </div>
-        <div className="sv3-month" role="group" aria-label="Місяць">
-          <button type="button" className="sv3-icon-btn" onClick={() => changeMonth(moveMonth(month, -1))} aria-label="Попередній місяць"><ChevronLeft size={20} /></button>
-          <strong>{MONTHS[monthIndex]}{monthDate.getFullYear() !== Number(currentMonth.slice(0, 4)) ? ` ${monthDate.getFullYear()}` : ''}</strong>
-          <button type="button" className="sv3-icon-btn" onClick={() => changeMonth(moveMonth(month, 1))} aria-label="Наступний місяць"><ChevronRight size={20} /></button>
-        </div>
+      {/* Variant A (#a-schedule): month row, then Команда / Мій графік as a full-width segment. */}
+      <div className="sv3-month" role="group" aria-label="Місяць">
+        <button type="button" className="sv3-icon-btn" onClick={() => changeMonth(moveMonth(month, -1))} aria-label="Попередній місяць"><ChevronLeft size={18} /></button>
+        <strong>{MONTHS[monthIndex]} {monthDate.getFullYear()}</strong>
+        <button type="button" className="sv3-icon-btn" onClick={() => changeMonth(moveMonth(month, 1))} aria-label="Наступний місяць"><ChevronRight size={18} /></button>
       </div>
+
+      <div className="sv3-seg sv3-scope" role="radiogroup" aria-label="Режим графіка">
+        {([['team', 'Команда'], ['mine', 'Мій графік']] as const).map(([value, label]) => (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={scope === value}
+            key={value}
+            className={`tm-seg${scope === value ? ' is-on' : ''}`}
+            disabled={value === 'mine' && !me}
+            onClick={() => {
+              setScope(value);
+              if (value === 'mine') setBrush(null);
+            }}
+          >
+            {scope === value ? <SegThumb group="schedule-scope" /> : null}
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {data && scope === 'team' ? (
+        <>
+          <p className="sv3-summary">
+            {isCurrentMonth ? <>Сьогодні на зміні: <b>{onShiftToday}</b> · {roleLabel(activeRole).toLowerCase()}</> : <>{roleLabel(activeRole)} · {departmentStaff.length}</>}
+            {myNextShift && isCurrentMonth ? (
+              myNextShift.date === todayKey
+                ? <> · ти сьогодні: <b>{myNextShift.code}</b></>
+                : <> · твоя наступна зміна: <b>{formatShortDay(myNextShift.date)}, {myNextShift.code}</b></>
+            ) : null}
+          </p>
+
+          <div className="sv3-chips" role="tablist" aria-label="Відділи">
+            {roles.map(([role, count]) => (
+              <button type="button" role="tab" aria-selected={activeRole === role} className={activeRole === role ? 'is-on' : ''} key={role} onClick={() => setActiveRole(role)}>
+                {roleLabel(role)} <span>{count}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
 
       <div className="sv3-controls">
         {!wide ? (
@@ -395,23 +431,6 @@ export function SchedulePage() {
 
       {data && scope === 'team' ? (
         <>
-          <p className="sv3-summary">
-            {isCurrentMonth ? <>Сьогодні на зміні: <b>{onShiftToday}</b> · {roleLabel(activeRole).toLowerCase()}</> : <>{roleLabel(activeRole)} · {departmentStaff.length}</>}
-            {myNextShift && isCurrentMonth ? (
-              myNextShift.date === todayKey
-                ? <> · ти сьогодні: <b>{myNextShift.code}</b></>
-                : <> · твоя наступна зміна: <b>{formatShortDay(myNextShift.date)}, {myNextShift.code}</b></>
-            ) : null}
-          </p>
-
-          <div className="sv3-chips" role="tablist" aria-label="Відділи">
-            {roles.map(([role, count]) => (
-              <button type="button" role="tab" aria-selected={activeRole === role} className={activeRole === role ? 'is-on' : ''} key={role} onClick={() => setActiveRole(role)}>
-                {roleLabel(role)} <span>{count}</span>
-              </button>
-            ))}
-          </div>
-
           {tableStaff.length === 0 && !loading ? (
             <p className="sv3-empty">У відділі немає активних працівників.</p>
           ) : (

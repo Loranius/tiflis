@@ -45,56 +45,17 @@
   white-space: nowrap;
 }
 
-/* Tabs + month */
-.sv3-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--t-line);
-}
-
-.sv3-tabs {
-  display: flex;
-  gap: 20px;
-}
-
-.sv3-tabs button {
-  position: relative;
-  border: 0;
-  background: none;
-  padding: 10px 0 12px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--t-text-3);
-}
-
-.sv3-tabs button.is-on {
-  color: var(--t-text);
-}
-
-.sv3-tabs button.is-on::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--t-gold);
-}
-
+/* Month row (variant A, #a-schedule): arrows at the edges, month and year between them */
 .sv3-month {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-bottom: 6px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .sv3-month strong {
-  min-width: 76px;
   text-align: center;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -111,6 +72,17 @@
 
 .sv3-icon-btn:hover {
   background: var(--t-surface-3);
+}
+
+/* Команда / Мій графік: a full-width segment */
+.sv3-seg.sv3-scope {
+  flex: none;
+  max-width: none;
+  width: 100%;
+}
+
+.sv3-seg button:disabled {
+  opacity: 0.5;
 }
 
 /* Half switch, links, brush toggle */
@@ -224,6 +196,11 @@
   font-weight: 600;
 }
 
+/* text-3 on surface-3 is 4.45:1, so the count lifts to text-2 on the selected chip */
+.sv3-chips button.is-on span {
+  color: var(--t-text-2);
+}
+
 /* Table */
 .sv3-table-wrap {
   max-width: 100%;
@@ -284,14 +261,6 @@
 }
 
 .sv3-table .is-today {
-  background: var(--t-gold-wash);
-}
-
-.sv3-table td.is-weekend {
-  background: rgba(244, 238, 226, 0.02);
-}
-
-.sv3-table td.is-today.is-weekend {
   background: var(--t-gold-wash);
 }
 
@@ -366,7 +335,7 @@
 }
 
 .sv3-cell:not(:disabled):hover {
-  background: var(--t-surface-3);
+  background: var(--t-surface-2);
 }
 
 .sv3-cell.is-saved {
@@ -408,6 +377,11 @@
 .sv3-code.tone-neutral,
 .sv3-code.tone-work {
   background-color: var(--t-surface-3);
+}
+
+/* A day-off chip on surface-3 reads in text-2 (as «.code.x» in the prototype), never text-3 */
+.sv3-code.tone-off {
+  color: var(--t-text-2);
 }
 
 /* My schedule list */
@@ -531,7 +505,7 @@
   background-color: var(--t-surface-2);
 }
 
-.sv3-brush-codes .sv3-code.tone-leave { background-color: var(--t-down-tint); }
+.sv3-brush-codes .sv3-code.tone-leave { background-color: var(--t-down-tint); color: var(--t-down-text); }
 .sv3-brush-codes .sv3-code.tone-breakfast { background-color: var(--t-gold-tint); }
 .sv3-brush-codes .sv3-code.tone-bar,
 .sv3-brush-codes .sv3-code.tone-mixed { background-color: var(--t-bar-tint); }
@@ -622,7 +596,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(8, 8, 7, 0.62);
+  background: var(--t-scrim);
 }
 
 .sv3-picker {
@@ -699,6 +673,9 @@
   border-color: var(--t-gold);
 }
 
+/* On the raised option the coral leave code would fall to 4.46:1; the light down text keeps it legible */
+.sv3-picker-grid .sv3-code.tone-leave { color: var(--t-down-text); }
+
 .sv3-picker-grid button svg {
   margin-left: auto;
   color: var(--t-gold);
@@ -708,6 +685,11 @@
 @media (min-width: 1024px) {
   .sv3 {
     gap: 16px;
+  }
+
+  /* Segments cap at 420px on wide screens (DESIGN.md, Layout ≥ 1024px) */
+  .sv3-seg.sv3-scope {
+    max-width: 420px;
   }
 
   .sv3-table .sv3-name {

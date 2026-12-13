@@ -129,9 +129,16 @@ function money(value: number): string {
   return `${amount(value)} ₴`;
 }
 
+const weekdayFormat = new Intl.DateTimeFormat('uk-UA', { weekday: 'long' });
+
+/** «4 грудня». */
+function formatDayMonth(value: string): string {
+  return `${Number(value.slice(8, 10))} ${MONTHS_GENITIVE[Number(value.slice(5, 7)) - 1] || ''}`;
+}
+
+/** «7 грудня, понеділок», as in the records list of variant A. */
 function formatListDay(value: string): string {
-  return new Intl.DateTimeFormat('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' })
-    .format(new Date(`${value}T12:00:00`));
+  return `${formatDayMonth(value)}, ${weekdayFormat.format(new Date(`${value}T12:00:00`))}`;
 }
 
 function inDayRange(value: string, month: string, fromDay: number, toDay: number): boolean {
@@ -314,11 +321,11 @@ export function CashPage() {
   const rangeLabel = overviewPeriod === 'month'
     ? `${MONTHS[monthIndex]} ${monthDate.getFullYear()}`
     : `${range.from}–${range.to} ${monthGen}`;
-  const payoutNote = overviewPeriod === 'first'
-    ? 'Каса за 1–14, ставка й доплати за 1–15'
+  const payoutRule = overviewPeriod === 'first'
+    ? 'Каса за 1–14, ставка й доплати за 1–15.'
     : overviewPeriod === 'second'
-      ? `Каса за 15–${daysInMonth}, ставка й доплати за 16–${daysInMonth}`
-      : 'Сума двох окремих виплат місяця';
+      ? `Каса за 15–${daysInMonth}, ставка й доплати за 16–${daysInMonth}.`
+      : 'Сума двох окремих виплат місяця.';
 
   const selectedStaff = data?.users.find((staff) => staff.id === data.viewUserId) || null;
   const viewingSelf = Boolean(data && data.viewUserId === data.me.legacyUserId);
@@ -464,15 +471,16 @@ export function CashPage() {
           <button type="button" role="tab" aria-selected={tab === 'overview'} className={`tm-tab${tab === 'overview' ? ' is-on' : ''}`} onClick={() => changeTab('overview')}>Огляд{tab === 'overview' ? <TabLine group="cash" /> : null}</button>
           <button type="button" role="tab" aria-selected={tab === 'top'} className={`tm-tab${tab === 'top' ? ' is-on' : ''}`} onClick={() => changeTab('top')}>Топ каси{tab === 'top' ? <TabLine group="cash" /> : null}</button>
         </div>
-        <div className="cv3-month" role="group" aria-label="Місяць">
-          <button type="button" className="cv3-icon-btn" onClick={() => setMonth((value) => moveMonth(value, -1))} aria-label="Попередній місяць">
-            <ChevronLeft size={20} />
-          </button>
-          <strong>{MONTHS[monthIndex]}{monthDate.getFullYear() !== Number(currentMonth.slice(0, 4)) ? ` ${monthDate.getFullYear()}` : ''}</strong>
-          <button type="button" className="cv3-icon-btn" onClick={() => setMonth((value) => moveMonth(value, 1))} aria-label="Наступний місяць">
-            <ChevronRight size={20} />
-          </button>
-        </div>
+      </div>
+
+      <div className="cv3-month" role="group" aria-label="Місяць">
+        <button type="button" className="cv3-icon-btn" onClick={() => setMonth((value) => moveMonth(value, -1))} aria-label="Попередній місяць">
+          <ChevronLeft size={18} />
+        </button>
+        <strong>{MONTHS[monthIndex]} {monthDate.getFullYear()}</strong>
+        <button type="button" className="cv3-icon-btn" onClick={() => setMonth((value) => moveMonth(value, 1))} aria-label="Наступний місяць">
+          <ChevronRight size={18} />
+        </button>
       </div>
 
       {data?.me.canViewAll || !isCurrentMonth ? (
@@ -527,6 +535,7 @@ export function CashPage() {
           </div>
 
           <div className="cv3-main">
+            <div className="cv3-side">
             <section className="cv3-payout" aria-labelledby="cv3-payout-title">
               <div className="cv3-payout-head">
                 <h2 id="cv3-payout-title">{overviewPeriod === 'month' ? 'Зарплата за місяць' : 'До виплати'}</h2>
@@ -537,24 +546,27 @@ export function CashPage() {
               <dl className="cv3-breakdown">
                 <div><dt>4% каси</dt><dd>{money(current.cash * CASH_PERCENT)}</dd></div>
                 <div><dt>{shiftsLabel(current.rateDays)} × 200</dt><dd>{money(current.rateDays * RATE_PER_DAY)}</dd></div>
-                <div><dt>Доплати</dt><dd>{money(current.extra)}</dd></div>
+                <div><dt>Доплати</dt><dd>{current.extra > 0 ? `+${money(current.extra)}` : money(current.extra)}</dd></div>
               </dl>
-              <p className="cv3-note">{payoutNote}</p>
+              <p className="cv3-note">
+                Каса за період {money(current.cash)}. Чайові {money(current.tips)} рахуються окремо від виплати.
+                <span>{payoutRule}</span>
+              </p>
             </section>
 
             <div className="cv3-stats">
               <div className="cv3-stat">
-                <span>Каса</span>
-                <strong>{money(current.cash)}</strong>
-                <small>{current.cashDays ? `${shiftsLabel(current.cashDays)} · сер. ${money(current.averageCash)}` : 'Ще немає записів'}</small>
+                <span>Середня</span>
+                <strong>{current.cashDays ? money(current.averageCash) : '—'}</strong>
+                <small>{current.cashDays ? 'за зміну' : 'Ще немає записів'}</small>
               </div>
               <div className="cv3-stat">
-                <span>Чайові</span>
-                <strong>{money(current.tips)}</strong>
-                <small>Окремо від виплати</small>
+                <span>Найкраща</span>
+                <strong>{current.bestDate ? money(current.bestCash) : '—'}</strong>
+                <small>{current.bestDate ? formatDayMonth(current.bestDate) : 'Ще немає записів'}</small>
               </div>
               <div className="cv3-stat">
-                <span>Місце в топі</span>
+                <span>Місце</span>
                 <strong>{focusRow ? `${focusRow.rank} з ${rows.length}` : '—'}</strong>
                 <small className={focusMovement > 0 ? 'is-up' : focusMovement < 0 ? 'is-down' : ''}>
                   {focusMovement > 0 ? <ArrowUp size={12} aria-hidden="true" /> : null}
@@ -575,7 +587,7 @@ export function CashPage() {
               <div className="cv3-card-head">
                 <div className="cv3-card-title">
                   <h3 id="cv3-chart-title">Каса по днях</h3>
-                  {current.bestDate ? <span>Найкращий день: {money(current.bestCash)}</span> : null}
+                  {current.cashDays ? <span>середня {money(current.averageCash)}</span> : null}
                 </div>
                 <button
                   type="button"
@@ -637,6 +649,7 @@ export function CashPage() {
               </div>
               </DayCarousel>
             </section>
+            </div>
 
             <section className="cv3-card cv3-records" aria-labelledby="cv3-records-title">
               <div className="cv3-card-head">
@@ -755,6 +768,17 @@ function DayCarousel({ id, view, onViewChange, children }: {
     [...node.children].forEach((child) => observer.observe(child));
     return () => observer.disconnect();
   }, [view]);
+
+  // A resized window (rotation, browser bars, desktop resize) keeps the pane in view.
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    const keep = () => {
+      node.scrollLeft = viewRef.current === 'calendar' ? node.clientWidth : 0;
+    };
+    window.addEventListener('resize', keep);
+    return () => window.removeEventListener('resize', keep);
+  }, []);
 
   // Follow the finger: once a swipe settles on a pane, tell the header.
   useEffect(() => {

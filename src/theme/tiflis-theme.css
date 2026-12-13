@@ -28,6 +28,8 @@
   --t-down-text: #F2C1BA;      /* error text on the down tint */
   --t-bar: #9FB4E8;            /* bar shifts in the schedule */
   --t-bar-tint: rgba(159, 180, 232, 0.14);
+  --t-chart-bar: #5A5751;      /* neutral day-chart bar, DESIGN.md → Day Chart */
+  --t-chart-bar-hover: #6E6A63;
   --t-font: 'Golos Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --t-radius-s: 10px;
   --t-radius-m: 14px;
