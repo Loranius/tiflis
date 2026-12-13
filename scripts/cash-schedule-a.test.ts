@@ -4,12 +4,14 @@ import { readFileSync } from 'node:fs';
 
 /* Task 0006: Каса and Графік in variant A (prototype 0001, #a-cash / #a-schedule). */
 
-const design = readFileSync('DESIGN.md', 'utf8').toLowerCase();
-const theme = readFileSync('src/theme/tiflis-theme.css', 'utf8');
-const cashCss = readFileSync('src/pages/cash-v3.css', 'utf8');
-const schedCss = readFileSync('src/pages/schedule-v3.css', 'utf8');
-const cashTsx = readFileSync('src/pages/CashPage.tsx', 'utf8');
-const schedTsx = readFileSync('src/pages/SchedulePage.tsx', 'utf8');
+// Git on Windows may check files out with CRLF; the checks expect LF.
+const read = (path: string) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const design = read('DESIGN.md').toLowerCase();
+const theme = read('src/theme/tiflis-theme.css');
+const cashCss = read('src/pages/cash-v3.css');
+const schedCss = read('src/pages/schedule-v3.css');
+const cashTsx = read('src/pages/CashPage.tsx');
+const schedTsx = read('src/pages/SchedulePage.tsx');
 
 function withoutDataUrls(css: string): string {
   return css.replace(/url\("data:[^"]*"\)/g, '');
