@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { useAuth } from './auth/AuthProvider';
 import { AppShell } from './components/AppShell';
+import { DayOffGate } from './components/DayOffGate';
 import { canAccessPage, type PageKey } from './lib/acl';
 import {
   loadAdminPage,
@@ -126,16 +127,16 @@ export default function App() {
         <Route element={<ProtectedShell />}>
           <Route path="/today" element={<ProtectedPage page="today"><DashboardPage /></ProtectedPage>} />
           <Route path="/schedule" element={<ProtectedPage page="schedule"><SchedulePage /></ProtectedPage>} />
-          <Route path="/cash" element={<ProtectedPage page="cash"><CashPage /></ProtectedPage>} />
-          <Route path="/records" element={<ProtectedPage page="records"><RecordsPage /></ProtectedPage>} />
+          <Route path="/cash" element={<ProtectedPage page="cash"><DayOffGate page="cash"><CashPage /></DayOffGate></ProtectedPage>} />
+          <Route path="/records" element={<ProtectedPage page="records"><DayOffGate page="records"><RecordsPage /></DayOffGate></ProtectedPage>} />
           <Route path="/menu" element={<ProtectedPage page="menu"><MenuPage /></ProtectedPage>} />
           <Route path="/training" element={<ProtectedPage page="training"><TrainingPage /></ProtectedPage>} />
           <Route path="/fun" element={<ProtectedPage page="fun"><FunPage /></ProtectedPage>} />
           <Route path="/banquets" element={<ProtectedPage page="banquets"><BanquetPage /></ProtectedPage>} />
-          <Route path="/reserve" element={<ProtectedPage page="reserve"><ReservePage /></ProtectedPage>} />
+          <Route path="/reserve" element={<ProtectedPage page="reserve"><DayOffGate page="reserve"><ReservePage /></DayOffGate></ProtectedPage>} />
           <Route path="/staff" element={<ProtectedPage page="staff"><StaffPage /></ProtectedPage>} />
-          <Route path="/duties" element={<ProtectedPage page="duties"><DutiesPage /></ProtectedPage>} />
-          <Route path="/handover" element={<ProtectedPage page="handover"><HandoverPage /></ProtectedPage>} />
+          <Route path="/duties" element={<ProtectedPage page="duties"><DayOffGate page="duties"><DutiesPage /></DayOffGate></ProtectedPage>} />
+          <Route path="/handover" element={<ProtectedPage page="handover"><DayOffGate page="handover"><HandoverPage /></DayOffGate></ProtectedPage>} />
           <Route path="/admin" element={<ProtectedPage page="admin"><AdminPage /></ProtectedPage>} />
         </Route>
         <Route path="/" element={<Navigate to="/today" replace />} />

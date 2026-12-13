@@ -16,6 +16,7 @@ import {
   summarizeShifts,
   tomorrowKey,
   type Line,
+  type RestKind,
 } from './lines';
 
 import { CASH_SAVED_EVENT, type CashSavedDetail } from './events';
@@ -83,8 +84,16 @@ async function loadSchedule(month: string): Promise<ScheduleResponse | null> {
  * Хінкалик's reactions: cash saves, tomorrow's breakfast shift, this month's
  * shift count (on the schedule page), and now and then a dish or a roast.
  * Everything reads only the viewer's own data; failures are silent.
+ * `rest` is today's day off (Х) or leave (О) once the schedule is known
+ * (`restReady`): then he greets about rest and keeps work jokes to himself.
  */
-export function useMascotReactions(say: (line: Line) => void, active: boolean, isBusy: () => boolean): void {
+export function useMascotReactions(
+  say: (line: Line) => void,
+  active: boolean,
+  isBusy: () => boolean,
+  rest: RestKind | null = null,
+  restReady = true,
+): void {
   const { pathname } = useLocation();
   const sayRef = useRef(say);
   sayRef.current = say;
@@ -95,13 +104,15 @@ export function useMascotReactions(say: (line: Line) => void, active: boolean, i
   const lastInput = useRef(Date.now());
   const lastUnprompted = useRef(Date.now());
   const menu = useRef<MenuResponse['items'] | null>(null);
+  const restRef = useRef(rest);
+  restRef.current = rest;
 
-  // Greeting, once per session.
+  // Greeting, once per session — once the day is known, so a day off is not greeted as a shift.
   useEffect(() => {
-    if (!active || !onceThisSession(GREETING_KEY)) return;
-    const timer = window.setTimeout(() => sayRef.current(greetingLine(Math.random)), 3000);
+    if (!active || !restReady || !onceThisSession(GREETING_KEY)) return;
+    const timer = window.setTimeout(() => sayRef.current(greetingLine(Math.random, restRef.current)), 3000);
     return () => window.clearTimeout(timer);
-  }, [active]);
+  }, [active, restReady]);
 
   // Cash saved by the viewer.
   useEffect(() => {
@@ -153,6 +164,7 @@ export function useMascotReactions(say: (line: Line) => void, active: boolean, i
     window.addEventListener('scroll', touch, { passive: true });
     const timer = window.setInterval(async () => {
       const now = Date.now();
+      if (restRef.current) return; // a day off: no work jokes, no dishes to sell
       if (document.hidden || busyRef.current() || now - lastUnprompted.current < UNPROMPTED_EVERY_MS || now - lastInput.current < IDLE_BEFORE_MS) return;
       lastUnprompted.current = now;
       if (Math.random() < 0.5) {

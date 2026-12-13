@@ -1,4 +1,4 @@
-import { BellOff, CalendarDays, Cake, Check, ChevronRight, Gift, Info, Landmark, Moon, Phone, RefreshCw, Ticket, TreeDeciduous, Trees, Waves, X } from 'lucide-react';
+import { BellOff, CalendarDays, Cake, Check, ChevronRight, Gift, Info, Landmark, Lock, Moon, Phone, RefreshCw, Ticket, TreeDeciduous, Trees, Waves, X } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { m, useReducedMotion, useScroll, useTransform } from 'motion/react';
@@ -19,7 +19,9 @@ import { CASH_SAVED_EVENT, type CashSavedDetail } from '../components/mascot/eve
 import './home-v3.css';
 import { initials, plural } from '../lib/text';
 import { isWorkingShift } from '../lib/calendar';
-import { REST_TIPS, dayOffCopy, dayOffKind, placesFor, type DayOffCopy, type DayOffKind, type Tip, type TipIcon } from '../lib/dayOff';
+import { NAV_ORDER, accessiblePages, pages } from '../lib/acl';
+import { useDayOff } from '../hooks/useDayOff';
+import { DAY_OFF_CLOSED_PAGES, REST_TIPS, closedUntilLabel, dayOffCopy, dayOffKind, isClosedOnDayOff, placesFor, type DayOffCopy, type DayOffKind, type Tip, type TipIcon } from '../lib/dayOff';
 
 /* ---------- motion ----------
    Home is opened many times a shift. The first visit of a session plays the
@@ -340,6 +342,7 @@ function amount(value: number | string | null | undefined): string {
 export function DashboardPage() {
   const { user } = useAuth();
   const todayKey = useKyivDay();
+  const dayOff = useDayOff();
   const intro = useFirstTime('home-intro');
   const reduceMotion = useReducedMotion();
   const { scrollY } = useScroll();
@@ -628,6 +631,12 @@ export function DashboardPage() {
 
   const month = Number(todayKey.slice(5, 7));
 
+  /* day off: which work tabs are closed today (task 0005) */
+  const myPages = user ? accessiblePages(user) : [];
+  const closedTabs = DAY_OFF_CLOSED_PAGES.filter((key) => myPages.includes(key) && dayOff.locked(key));
+  // Open tabs in the navigation's order; Home itself is where the card already is.
+  const openTabs = NAV_ORDER.filter((key) => key !== 'today' && myPages.includes(key) && !(isClosedOnDayOff(key) && dayOff.locked(key)));
+
   return (
     <div className={`hv3${offKind ? ' is-off' : ''}`}>
       <header className="hv3-mast">
@@ -709,7 +718,30 @@ export function DashboardPage() {
               {REST_TIPS.map((tip) => <TipLine key={tip.name} tip={tip} />)}
             </div>
           </m.section>
-          {birthdayLine ? <m.div className="hv3-outline hv3-notes" {...riseProps(intro, 5)}>{birthdayLine}</m.div> : null}
+          {closedTabs.length ? (
+            <m.section className="hv3-outline hv3-closed" aria-labelledby="hv3-closed-title" {...riseProps(intro, 5)}>
+              <div className="hv3-closed-head">
+                <span className="hv3-line-ico" aria-hidden="true"><Lock size={20} /></span>
+                <span className="hv3-line-body">
+                  <b id="hv3-closed-title">Робочі вкладки закриті {closedUntilLabel(todayKey, nextShift?.date ?? null)}</b>
+                  <small>Якщо дуже треба, відкриємо, але спершу перепитаємо.</small>
+                </span>
+              </div>
+              <p className="hv3-off-label">Закрито</p>
+              <ul className="hv3-chips">
+                {closedTabs.map((key) => (
+                  <li key={key}><Link className="hv3-chip" to={pages[key].path} aria-label={`${pages[key].title}, закрито`}><Lock size={13} aria-hidden="true" />{pages[key].title}</Link></li>
+                ))}
+              </ul>
+              <p className="hv3-off-label">Відкрито</p>
+              <ul className="hv3-chips">
+                {openTabs.map((key) => (
+                  <li key={key}><Link className="hv3-chip is-open" to={pages[key].path}>{pages[key].title}</Link></li>
+                ))}
+              </ul>
+            </m.section>
+          ) : null}
+          {birthdayLine ? <m.div className="hv3-outline hv3-notes" {...riseProps(intro, 6)}>{birthdayLine}</m.div> : null}
         </>
       ) : (
         <>

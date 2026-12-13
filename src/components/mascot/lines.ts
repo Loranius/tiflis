@@ -273,6 +273,28 @@ const GREETING = [
   'А, це ти. Добре, я буду поруч. Завжди.',
 ];
 
+/* A day off (Х) or leave (О): no word about the shift, the cash or the guests (task 0005). */
+export type RestKind = 'off' | 'leave';
+const GREETING_OFF = [
+  'Сьогодні без каси. Відпочивай, я почергую.',
+  'Вихідний! Виспись, прогуляйся. Я тут постою.',
+  'О, ти тут у вихідний? Тільки подивитись, так?',
+  'Сьогодні твій день. Я нікому не скажу, що ти заходив.',
+];
+const GREETING_LEAVE = [
+  'Відпустка! Я тебе прикрию, обіцяю.',
+  'Ти ж у відпустці. Я тут сам упораюсь.',
+  'Відпочивай як слід. Я почекаю.',
+];
+const TAP_REST = [
+  'Агов! Хвостик не чіпати.',
+  'Ой. Лоскотно. Більше так не роби. Ну, ще раз можна.',
+  'Мене не з\'їси. Навіть з перцем.',
+  'Я не кнопка. Хоча гарний, згоден.',
+  'Відпочивай. Я тут за всім догляну.',
+  'Сьогодні я теж на розслабоні. Майже.',
+];
+
 const PICKUP = [
   'Ай! За хвостик не тягнуть!',
   'Обережно, я з бульйоном!',
@@ -360,10 +382,13 @@ export function roastLine(rnd: Rnd): Line {
   return say(ROAST, 'smug', rnd);
 }
 
-export function tapLine(rnd: Rnd): Line {
-  return say(TAP, 'smug', rnd);
+export function tapLine(rnd: Rnd, rest: RestKind | null = null): Line {
+  return rest ? say(TAP_REST, 'happy', rnd) : say(TAP, 'smug', rnd);
 }
 
-export function greetingLine(rnd: Rnd): Line {
+/** On a day off or leave the greeting is about rest, never about the shift. */
+export function greetingLine(rnd: Rnd, rest: RestKind | null = null): Line {
+  if (rest === 'leave') return say(GREETING_LEAVE, 'happy', rnd);
+  if (rest === 'off') return say(GREETING_OFF, 'happy', rnd);
   return say(GREETING, 'happy', rnd);
 }

@@ -8,6 +8,7 @@ import {
   EyeOff,
   GraduationCap,
   Home,
+  Lock,
   LogOut,
   MessageSquarePlus,
   MoreHorizontal,
@@ -33,11 +34,13 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { AnimatePresence, m, useReducedMotion, type PanInfo } from 'motion/react';
 import { playDialogEnter, spring, useFirstTime } from '../lib/motion';
 import { useAuth } from '../auth/AuthProvider';
-import { accessiblePages, isTrainee, pages, type PageKey } from '../lib/acl';
+import { NAV_ORDER, accessiblePages, isTrainee, pages, type PageKey } from '../lib/acl';
 import { initialsOf } from '../lib/initials';
 import { isOpeningTap } from '../lib/tapGuard';
 import { prefetchPage, preloadPage } from '../lib/pageLoaders';
 import { usePresencePing } from '../lib/presence';
+import { isDayOffLocked, useDayOff } from '../hooks/useDayOff';
+import './day-off.css';
 import tiflisLogo from '../assets/brand/tiflis-wordmark-gold.png';
 
 const icons: Record<PageKey, LucideIcon> = {
@@ -69,33 +72,20 @@ const roleNames: Record<string, string> = {
   staff: 'Працівник',
 };
 
-// Порядок із попереднього порталу: головна завжди перша в desktop-sidebar,
-// далі графік, каса, персонал, меню, резерви й управління.
-const legacyDesktopOrder: PageKey[] = [
-  'today',
-  'schedule',
-  'cash',
-  'records',
-  'staff',
-  'menu',
-  'training',
-  'reserve',
-  'banquets',
-  'duties',
-  'fun',
-  'handover',
-  'admin',
-];
-
 type MobileSlot = 'schedule' | 'role' | 'home' | 'menu';
 
 // Modules whose first screen is worth warming with data, most used first.
 const DATA_WARM_ORDER: PageKey[] = ['schedule', 'cash', 'menu', 'training', 'records', 'reserve', 'staff'];
 let warmUserId = '';
 
+/** A work tab closed for the day off (or not known yet): its code may load, its data may not (task 0005). */
+function isLockedNow(page: PageKey): boolean {
+  return isDayOffLocked(page, warmUserId);
+}
+
 function warmPage(page: PageKey) {
   // A press on a tab starts its data request ~100–300 ms before the tap lands.
-  if (warmUserId && DATA_WARM_ORDER.includes(page)) {
+  if (warmUserId && DATA_WARM_ORDER.includes(page) && !isLockedNow(page)) {
     void prefetchPage(page, warmUserId).catch(() => undefined);
     return;
   }
@@ -106,15 +96,19 @@ function MobilePageLink({
   pageKey,
   slot,
   home = false,
+  lockedAs = null,
 }: {
   pageKey: PageKey;
   slot: MobileSlot;
   home?: boolean;
+  /** Set on a day off for a closed work tab: the lock and its spoken name. */
+  lockedAs?: string | null;
 }) {
   const Icon = icons[pageKey];
   return (
     <NavLink
       to={pages[pageKey].path}
+      aria-label={lockedAs || undefined}
       onPointerDown={() => warmPage(pageKey)}
       onFocus={() => warmPage(pageKey)}
       className={({ isActive }) => [
@@ -132,13 +126,37 @@ function MobilePageLink({
               <Icon size={23} strokeWidth={2} />
             </div>
           ) : (
-            <Icon size={20} strokeWidth={1.9} />
+            <NavIcon pageKey={pageKey} size={20} strokeWidth={1.9} lockedAs={lockedAs} />
           )}
           <span>{pages[pageKey].shortTitle}</span>
         </>
       )}
     </NavLink>
   );
+}
+
+/**
+ * A tab's icon; a closed work tab on a day off carries a small lock. The lock is
+ * a named image («закрито на вихідний»), and the link itself is announced as
+ * «Каса, закрито на вихідний» (its aria-label), so a screen reader hears it.
+ */
+function NavIcon({ pageKey, size, strokeWidth, lockedAs }: { pageKey: PageKey; size: number; strokeWidth: number; lockedAs: string | null }) {
+  const Icon = icons[pageKey];
+  if (!lockedAs) return <Icon size={size} strokeWidth={strokeWidth} />;
+  return (
+    <span className="nav-ico">
+      <Icon size={size} strokeWidth={strokeWidth} />
+      <span className="nav-lock" role="img" aria-label={lockedAs.slice(lockedAs.indexOf(', ') + 2)}><Lock size={10} strokeWidth={2.4} aria-hidden="true" /></span>
+    </span>
+  );
+}
+
+function lockedLabel(pageKey: PageKey, kind: 'off' | 'leave' | null): string {
+  return `${pages[pageKey].title}, ${lockedNote(kind)}`;
+}
+
+function lockedNote(kind: 'off' | 'leave' | null): string {
+  return `закрито ${kind === 'leave' ? 'на відпустку' : 'на вихідний'}`;
 }
 
 /** The gold wash under the active tab. It glides from tab to tab (shared layout). */
@@ -167,6 +185,8 @@ export const AppShell = memo(function AppShell() {
   const reduceMotion = useReducedMotion();
   const { user, logout } = useAuth();
   const mascotHidden = useMascotHidden();
+  const dayOff = useDayOff();
+  const lockOf = (key: PageKey) => (dayOff.locked(key) ? lockedLabel(key, dayOff.kind) : null);
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
@@ -178,7 +198,7 @@ export const AppShell = memo(function AppShell() {
     [user],
   );
   const navigation = useMemo(
-    () => legacyDesktopOrder.filter((key) => accessible.has(key)),
+    () => NAV_ORDER.filter((key) => accessible.has(key)),
     [accessible],
   );
   const activeKey = useMemo(
@@ -240,6 +260,7 @@ export const AppShell = memo(function AppShell() {
       for (const key of DATA_WARM_ORDER) {
         if (cancelled) return;
         if (!navigation.includes(key) || key === activeKeyRef.current) continue;
+        if (isLockedNow(key)) continue;
         await prefetchPage(key, userId).catch(() => undefined);
       }
     };
@@ -252,7 +273,9 @@ export const AppShell = memo(function AppShell() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [navigation, userId]);
+    // Runs again once today's schedule is known (and for a new day): tabs
+    // skipped while the day was unknown are warmed on a working day.
+  }, [navigation, userId, dayOff.ready, dayOff.day]);
 
   useEffect(() => {
     setMoreOpen(false);
@@ -350,17 +373,18 @@ export const AppShell = memo(function AppShell() {
 
         <nav className="sidebar-nav" aria-label="Основна навігація">
           {navigation.map((key) => {
-            const Icon = icons[key];
+            const lockedAs = lockOf(key);
             return (
               <NavLink
                 key={key}
                 to={pages[key].path}
+                aria-label={lockedAs || undefined}
                 onPointerEnter={() => warmPage(key)}
                 onFocus={() => warmPage(key)}
                 onTouchStart={() => warmPage(key)}
                 className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}
               >
-                <Icon size={19} strokeWidth={1.9} />
+                <NavIcon pageKey={key} size={19} strokeWidth={1.9} lockedAs={lockedAs} />
                 <span>{pages[key].title}</span>
               </NavLink>
             );
@@ -427,7 +451,7 @@ export const AppShell = memo(function AppShell() {
         ) : null}
 
         {mobileRoleKey ? (
-          <MobilePageLink pageKey={mobileRoleKey} slot="role" />
+          <MobilePageLink pageKey={mobileRoleKey} slot="role" lockedAs={lockOf(mobileRoleKey)} />
         ) : null}
 
         <MobilePageLink pageKey="today" slot="home" home />
@@ -499,15 +523,16 @@ export const AppShell = memo(function AppShell() {
 
             <nav className="mobile-more-links mobile-more-group" aria-label="Додаткові розділи порталу">
               {mobileSecondary.map((key) => {
-                const Icon = icons[key];
+                const lockedAs = lockOf(key);
                 return (
                   <NavLink
                     key={key}
                     to={pages[key].path}
+                    aria-label={lockedAs || undefined}
                     onPointerDown={() => warmPage(key)}
                     className={({ isActive }) => `mobile-more-link${isActive ? ' is-active' : ''}`}
                   >
-                    <Icon size={20} strokeWidth={1.9} />
+                    <NavIcon pageKey={key} size={20} strokeWidth={1.9} lockedAs={lockedAs} />
                     <span>{pages[key].title}</span>
                     <ChevronRight size={17} />
                   </NavLink>

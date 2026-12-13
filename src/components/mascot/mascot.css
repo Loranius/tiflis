@@ -46,7 +46,9 @@
 .mk-layer {
   position: fixed;
   right: 12px;
-  /* the bottom bar: 8px gap + 68px bar (mobile-adaptation.css), then 8px air */
+  /* Fallback above the bottom bar; theme/shell-a.css sets the real value
+     (bar 22px from the bottom + 64px tall + 8px air = 94px), and at home he
+     stands inside the bar's band (the block at the end of this file). */
   bottom: calc(84px + env(safe-area-inset-bottom));
   z-index: 30;
   pointer-events: none;
@@ -72,20 +74,22 @@
 .mk-hit .mk { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
 
 .mk-bubble {
-  pointer-events: auto;
+  /* Touches and clicks go through it to the page under it (rework 3). */
+  pointer-events: none;
   position: absolute;
   right: 0;
   bottom: calc(100% + 8px);
   width: max-content;
-  max-width: min(240px, calc(100vw - 32px));
-  padding: 10px 12px;
+  /* Small, right above him (owner, 2026-12-13; .bubble in tiflis-dayoff.html). */
+  max-width: 170px;
+  padding: 8px 12px;
   border: 1px solid var(--t-line-strong);
   border-radius: 14px;
   background: var(--t-surface);
   color: var(--t-text);
-  font: 500 14px/1.4 var(--t-font);
+  font: 500 14px/1.35 var(--t-font);
   text-align: left;
-  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   animation: mk-bubble-in 180ms var(--t-ease-out);
 }
 .mk-bubble::after {
@@ -99,6 +103,13 @@
   border-bottom: 1px solid var(--t-line-strong);
   background: var(--t-surface);
   transform: rotate(45deg);
+}
+.mk-bubble-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
 }
 .mk-bubble.is-happy { border-color: rgba(209, 180, 107, 0.55); }
 .mk-bubble.is-happy::after { border-color: rgba(209, 180, 107, 0.55); }
@@ -340,4 +351,55 @@
 @media (prefers-reduced-motion: reduce) {
   .mt-spot { transition: none; }
   .mt-card, .mt-dim { animation: none; }
+}
+
+/* ─── At home: his own place and the page's reserve for him (task 0005) ───
+ * Owner, 2026-12-13: the bubble is small (up to 170px) right above him, as in
+ * tiflis-dayoff.html, and covers neither the page, nor the tab labels, nor the
+ * sidebar; the page keeps a bottom reserve for him and his bubble.
+ * Phone: the bottom bar ends before him and he stands at its end, inside the
+ * bar's band; the bubble rises above him, clear of the bar.
+ * Computer: he stands bottom-right of the window, the bubble above him.
+ * The reserve is the bubble's top edge (his foot + his height + the 8px gap +
+ * a bubble of up to four lines) plus air. Dragged elsewhere, he is no longer
+ * at home (no <html data-mascot-dock>) and the page has its usual padding.
+ */
+:root {
+  --mk-height: 60px;
+  --mk-gap: 8px;
+  /* Four lines of 14px/1.35 text, 8px padding top and bottom, 1px border. */
+  --mk-bubble-room: 94px;
+  --mk-air: 12px;
+}
+
+@media (max-width: 980px) {
+  :root {
+    --mk-foot: 24px;
+    /* The bar: 22px from the bottom, 64px tall (theme/shell-a.css); he takes 64px of its right end. */
+    --mk-lane: 64px;
+  }
+  body .mk-layer.is-docked {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(var(--mk-foot) + env(safe-area-inset-bottom));
+  }
+  html[data-mascot-dock] body .app-shell .mobile-nav.legacy-mobile-nav {
+    right: calc(max(12px, env(safe-area-inset-right)) + var(--mk-lane)) !important;
+  }
+  html[data-mascot-dock] body .app-shell {
+    padding-bottom: calc(var(--mk-foot) + var(--mk-height) + var(--mk-gap) + var(--mk-bubble-room) + var(--mk-air) + env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (max-width: 370px) {
+  :root { --mk-lane: 62px; }
+  body .mk-layer.is-docked { right: max(8px, env(safe-area-inset-right)); }
+  html[data-mascot-dock] body .app-shell .mobile-nav.legacy-mobile-nav {
+    right: calc(max(8px, env(safe-area-inset-right)) + var(--mk-lane)) !important;
+  }
+}
+@media (min-width: 981px) {
+  :root { --mk-foot: 20px; }
+  .mk-layer.is-docked { right: 24px; bottom: var(--mk-foot); }
+  html[data-mascot-dock] .app-shell .page-content {
+    padding-bottom: calc(var(--mk-foot) + var(--mk-height) + var(--mk-gap) + var(--mk-bubble-room) + var(--mk-air));
+  }
 }

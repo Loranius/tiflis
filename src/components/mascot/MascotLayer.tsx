@@ -5,6 +5,7 @@ import { ACT_MS, moodForBeat, nextActDelay, pickAct, reactionFor, type Act, type
 import { dozeLine, dropLine, pickupLine, tapLine, type Line, type Mood } from './lines';
 import { clampPosition, isAtRest, isGliding, releaseVelocity, stepGlide, stepPendulum, type Glide, type Pendulum } from './physics';
 import { useMascotReactions } from './reactions';
+import { useDayOff } from '../../hooks/useDayOff';
 import { startTour } from './MascotTour';
 import './mascot.css';
 
@@ -99,6 +100,16 @@ function savePosition(position: Position | null) {
 /* ─── The layer ─── */
 
 const BUBBLE_MS = 6000;
+/** Scrolls this soon after a line appears are layout settling, not the person. */
+const SCROLL_GRACE_MS = 250;
+
+/** The page itself scrolled (the document, or an element that holds the whole app shell). */
+function isPageScroll(target: EventTarget | null): boolean {
+  if (!target || target === document || target === document.documentElement || target === document.body) return true;
+  if (!(target instanceof Element)) return false;
+  const shell = document.querySelector('.app-shell');
+  return Boolean(shell && target !== shell && target.contains(shell));
+}
 /** Lines older than this are dropped instead of played late; at most this many wait. */
 const STALE_MS = 60_000;
 const QUEUE_MAX = 2;
@@ -115,6 +126,7 @@ const FIELD = 'input, textarea, select, [contenteditable="true"]';
  */
 function shouldStepAway(): boolean {
   if (document.body.hasAttribute('data-dialog-open')) return true;
+  if (document.querySelector('[role="alertdialog"][aria-modal="true"]')) return true; // the day-off barrier
   if (document.body.hasAttribute('data-tour-open')) return true; // he is busy guiding (MascotTour)
   if (document.querySelector('.sv3-brush')) return true;
   const active = document.activeElement;
@@ -125,7 +137,7 @@ function shouldStepAway(): boolean {
  * Хінкалик lives above the bottom navigation, bottom-right, or wherever the
  * person dragged him; he never walks on his own (owner, December 2026). He
  * idles in place (hops, sways, claps, dozes), talks in a bubble
- * (one line at a time, 6 s or until tapped), steps away while a dialog is open
+ * (one line at a time, 6 s, until tapped, until a press anywhere else or a page scroll), steps away while a dialog is open
  * or a field is focused. Drag him by the knot to move him: his body swings like
  * a pendulum against the hand and keeps swaying a few seconds after he is set
  * down. A long press (or Shift+Enter) opens his menu: put back, hide.
@@ -166,7 +178,11 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
   const glide = useRef<Glide | null>(null);
   const samples = useRef<Array<{ x: number; y: number; t: number }>>([]);
 
-  useMascotReactions(say, !hidden, () => busyRef.current);
+  // A day off or leave: he talks about rest, not about the shift (task 0005).
+  const dayOff = useDayOff();
+  const restRef = useRef(dayOff.kind);
+  restRef.current = dayOff.kind;
+  useMascotReactions(say, !hidden, () => busyRef.current, dayOff.kind, dayOff.ready);
 
   // Lines from anywhere join the queue.
   useEffect(() => {
@@ -197,6 +213,21 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
     return () => window.clearTimeout(timer);
   }, [bubble]);
 
+  // The person scrolls the page: the bubble goes at once, so it never lies over
+  // what they are reading (owner, 2026-12-13). Only the page scroller counts
+  // (the window, or any element that holds the whole shell), not a table or a
+  // chip row scrolling sideways inside it; a tap on him still makes him talk.
+  useEffect(() => {
+    if (!bubble) return;
+    const shownAt = performance.now();
+    const onScroll = (event: Event) => {
+      if (performance.now() - shownAt < SCROLL_GRACE_MS) return;
+      if (isPageScroll(event.target)) setBubble(null);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, [bubble]);
+
   // Step away for dialogs, the schedule brush and focused fields.
   useEffect(() => {
     let raf = 0;
@@ -223,13 +254,23 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
     };
   }, []);
 
-  // A line that was showing when he stepped away waits for his return.
+  // A line that was showing when he stepped away is dropped (not replayed and
+  // not announced); lines said while he is away wait in the queue for his return.
   useEffect(() => {
-    if (away && bubble) {
-      queue.current.unshift({ line: bubble.line, at: Date.now() });
-      setBubble(null);
-    }
+    if (away && bubble) setBubble(null);
   }, [away, bubble]);
+
+  // The bubble never stands in the way: touches and clicks pass through it
+  // (pointer-events: none), and any press outside him puts it away. A press on
+  // him is his own business (onClick: the bubble goes, or he talks).
+  useEffect(() => {
+    if (!bubble) return;
+    const onDown = (event: PointerEvent) => {
+      if (!hitRef.current?.contains(event.target as Node)) setBubble(null);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [bubble]);
 
   /* ─── Acting: every 7–16 s of quiet he does something, then holds still ─── */
 
@@ -464,7 +505,7 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
       setBubble(null);
       return;
     }
-    say(tapLine(Math.random));
+    say(tapLine(Math.random, restRef.current));
   }, [bubble]);
 
   const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -481,13 +522,28 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
 
   busyRef.current = away || dragging || Boolean(glide.current) || Boolean(bubble) || queue.current.length > 0;
 
+  /* At home (his own place, never moved by the person): on a phone he stands
+     at the end of the bottom bar, which ends before him, and the page keeps a
+     bottom reserve for him and his small bubble above him; on a computer he
+     stands bottom-right with the same reserve under the page (owner,
+     2026-12-13). <html data-mascot-dock> lets the bar and the page make room. */
+  const docked = position === null;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (docked && !hidden) root.setAttribute('data-mascot-dock', '');
+    else root.removeAttribute('data-mascot-dock');
+    return () => root.removeAttribute('data-mascot-dock');
+  }, [docked, hidden]);
+
   // Bubble and menu open toward the roomy side of the screen.
   const [side, setSide] = useState({ left: false, below: false });
   useLayoutEffect(() => {
+    if (!position) {
+      setSide({ left: false, below: false });
+      return;
+    }
     const vp = viewport();
-    const left = position ? position.left : vp.width - SIZE.width;
-    const top = position ? position.top : vp.height;
-    setSide({ left: left < vp.width / 2 - SIZE.width / 2, below: top < 150 });
+    setSide({ left: position.left < vp.width / 2 - SIZE.width / 2, below: position.top < 150 });
   }, [position]);
 
   if (hidden) return null;
@@ -498,7 +554,7 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
   return (
     <m.div
       ref={rootRef}
-      className={`mk-layer${dragging ? ' is-dragging' : ''}`}
+      className={`mk-layer${dragging ? ' is-dragging' : ''}${docked ? ' is-docked' : ''}`}
       style={position ? { left: position.left, top: position.top, right: 'auto', bottom: 'auto' } : undefined}
       initial={false}
       animate={{ transform: away ? 'translateY(160%)' : 'translateY(0%)', opacity: away ? 0 : 1 }}
@@ -506,17 +562,15 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
       aria-hidden={away || undefined}
     >
       <div className="mk-walker">
-        {bubble ? (
-          <button
-            key={bubble.id}
-            type="button"
-            className={`mk-bubble is-${bubble.line.mood}${sideClass}`}
-            onClick={() => setBubble(null)}
-          >
-            {bubble.line.text}
-          </button>
+        {/* Small, right above him; gone the moment he steps away. Not a control:
+            touches go through it to the page (a tap on him puts it away). */}
+        {bubble && !away ? (
+          <div key={bubble.id} className={`mk-bubble is-${bubble.line.mood}${sideClass}`} aria-hidden="true">
+            {/* At most four lines, so it always fits the page's bottom reserve; the full line is announced below. */}
+            <span className="mk-bubble-text">{bubble.line.text}</span>
+          </div>
         ) : null}
-        <div className="mk-live" aria-live="polite">{bubble?.line.text ?? ''}</div>
+        <div className="mk-live" aria-live="polite">{bubble && !away ? bubble.line.text : ''}</div>
 
         {menuOpen ? (
           <div

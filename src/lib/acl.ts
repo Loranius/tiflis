@@ -132,6 +132,27 @@ export function isTrainee(user: StaffUser): boolean {
   return userRoles(user).includes('trainee');
 }
 
+/**
+ * The order of the tabs in the navigation (from the previous portal): Home
+ * first, then the schedule, the cash desk, staff, menu, reserves, management.
+ * Everything that lists tabs (sidebar, Home's day-off card) follows it.
+ */
+export const NAV_ORDER: readonly PageKey[] = [
+  'today',
+  'schedule',
+  'cash',
+  'records',
+  'staff',
+  'menu',
+  'training',
+  'reserve',
+  'banquets',
+  'duties',
+  'fun',
+  'handover',
+  'admin',
+];
+
 export function accessiblePages(user: StaffUser): PageKey[] {
   return (Object.keys(pages) as PageKey[])
     .filter((key) => key !== 'handover' && canAccessPage(user, key));

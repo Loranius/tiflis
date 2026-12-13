@@ -420,6 +420,29 @@ a.hv3-link:hover .hv3-line-body > b { text-decoration: underline; text-underline
   text-decoration: line-through;
 }
 
+/* Day off: the closed work tabs (task 0005, from .off-tabs-head / .off-chips in the 0002 prototype). */
+.hv3-closed-head { display: flex; align-items: flex-start; gap: 12px; }
+.hv3-closed-head .hv3-line-body > small { color: var(--t-text-2); line-height: 1.45; }
+.hv3 .hv3-off-label { margin: 14px 0 8px; font-size: 12.5px; color: var(--t-text-2); }
+.hv3-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hv3-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--t-surface-2);
+  color: var(--t-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.hv3-chip > svg { color: var(--t-text-2); }
+.hv3-chip.is-open { background: transparent; box-shadow: inset 0 0 0 1px var(--t-line-strong); }
+.hv3-chip:hover { background: var(--t-surface-3); }
+.hv3-chip.is-open:hover { background: var(--t-surface-2); }
+
 /* Day off: tips with a small tag, the seasonal badge and the «check the hours» note. */
 .hv3-tip { align-items: flex-start; }
 
@@ -780,9 +803,10 @@ a.hv3-link:hover .hv3-line-body > b { text-decoration: underline; text-underline
       'alert feed'
       'close feed'
       'rest feed'
+      'locks feed'
       'notes feed'
       '. feed';
-    grid-template-rows: repeat(6, auto) 1fr;
+    grid-template-rows: repeat(7, auto) 1fr;
     align-items: start;
     gap: 0 32px;
   }
@@ -790,13 +814,16 @@ a.hv3-link:hover .hv3-line-body > b { text-decoration: underline; text-underline
   .hv3 > :not(.hv3-mast, .hv3-feed) { margin-bottom: 20px; }
 
   .hv3-mast { grid-area: mast; padding: 12px 0 28px; }
-  .hv3-mark { width: 150px; }
+  /* The wordmark lives in the sidebar on wide screens (owner, 2026-12-13); the lattice stays. */
+  .hv3-mark { display: none; }
+  .hv3-mast-date { margin-top: 0 !important; }
   .hv3-mast .hv3-greeting { font-size: 44px; }
   .hv3-shift { grid-area: shift; }
   .hv3-alert { grid-area: alert; }
   .hv3-close { grid-area: close; }
   .hv3-notes { grid-area: notes; }
   .hv3-rest { grid-area: rest; }
+  .hv3-closed { grid-area: locks; }
   .hv3-feed { grid-area: feed; }
   .hv3-feed .hv3-sec { margin-top: 0; }
 }

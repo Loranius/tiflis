@@ -1,0 +1,122 @@
+/*
+ * Day off (task 0005): the joking barrier before a closed work tab and the lock
+ * on its icon in the navigation. Source: .studio/tasks/0002-task/deliverables/
+ * tiflis-dayoff.html (.barrier, .sheet, .nav-lock). DESIGN.md tokens only.
+ */
+
+/* ---- What stays on the closed tab behind the barrier ---- */
+.dg-closed {
+  max-width: 460px;
+  margin: 24px auto;
+  padding: 24px 20px;
+  border: 1px solid var(--t-line-strong);
+  border-radius: var(--t-radius-l);
+  background: var(--t-surface);
+  color: var(--t-text);
+  font-family: var(--t-font);
+}
+.dg-closed h2 { margin: 16px 0 8px; font-size: 19px; font-weight: 700; line-height: 1.25; }
+.dg-closed p { margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: var(--t-text-2); }
+
+.dg-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--t-gold-tint);
+  color: var(--t-gold);
+}
+
+/* ---- The barrier: a bottom sheet on phones, a card on wider screens ---- */
+.dg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--t-scrim);
+  animation: dg-fade 200ms var(--t-ease-out);
+}
+.dg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.dg-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 22px 20px 20px;
+  border: 1px solid var(--t-line-strong);
+  border-radius: var(--t-radius-dialog);
+  background: var(--t-surface);
+  color: var(--t-text);
+  font-family: var(--t-font);
+  animation: dg-rise 260ms var(--t-ease-out);
+}
+.dg-sheet.tiflis-modal-surface { background: var(--t-surface); }
+.dg-sheet:focus { outline: none; } /* focusable (tabindex -1) so a click on its text keeps the focus inside */
+.dg-grip { display: none; width: 40px; height: 5px; margin: 0 auto 18px; border-radius: 3px; background: var(--t-surface-3); }
+.dg-sheet h2 { margin: 16px 0 8px; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.dg-sheet p { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: var(--t-text-2); text-wrap: pretty; }
+
+.dg-safe,
+.dg-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font: 600 16px/1.2 var(--t-font);
+  cursor: pointer;
+  transition: transform 160ms var(--t-ease-out), background-color 0.15s ease;
+}
+.dg-safe { margin-bottom: 8px; border: 0; background: var(--t-gold); color: var(--t-on-gold); }
+.dg-safe:hover { background: var(--t-gold-hover); }
+.dg-ghost { border: 1px solid var(--t-line-strong); background: transparent; color: var(--t-text); }
+.dg-ghost:hover { background: var(--t-surface-2); }
+.dg-safe:active, .dg-ghost:active { transform: scale(0.97); }
+.dg-safe:focus-visible, .dg-ghost:focus-visible { outline: 2px solid var(--t-gold); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .dg-backdrop { align-items: flex-end; padding: 0; }
+  .dg-sheet {
+    max-width: none;
+    padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--t-radius-dialog) var(--t-radius-dialog) 0 0;
+    animation-name: dg-up;
+  }
+  .dg-grip { display: block; }
+}
+
+@keyframes dg-fade { from { opacity: 0; } }
+/* The sheet itself is never see-through: it rises, only the scrim fades in. */
+@keyframes dg-rise { from { transform: translateY(8px); } }
+@keyframes dg-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .dg-scrim, .dg-sheet { animation: none; }
+  .dg-safe, .dg-ghost { transition: none; }
+}
+
+/* ---- Lock on a closed tab's icon (sidebar, bottom bar, «Ще») ---- */
+.nav-ico { position: relative; display: inline-grid; place-items: center; flex: none; }
+.nav-lock {
+  position: absolute;
+  right: -8px;
+  top: -6px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--t-surface-3);
+  color: var(--t-text);
+  box-shadow: 0 0 0 2px var(--t-surface);
+}
