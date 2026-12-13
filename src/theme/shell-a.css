@@ -1,0 +1,570 @@
+/*
+ * Variant A «Відшліфований» (owner, 2026-12-08): the shared shell and the
+ * building blocks every screen inherits. Source: .studio/tasks/0001-html
+ * prototype, #a-today / #a-cash / #a-schedule. Loads last, so it wins over
+ * the legacy layers (styles.css, design-system.css, mobile-*.css) without
+ * touching them. Only DESIGN.md tokens; no new colours.
+ */
+
+/* ---------- Focus, the one ring (DESIGN.md → Buttons) ---------- */
+:is(button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--t-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- Top bar ---------- */
+.topbar .topbar-avatar {
+  display: none;
+}
+
+.app-shell .avatar {
+  background: var(--t-surface-3) !important;
+  color: var(--t-gold) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px var(--t-gold) !important;
+  font-weight: 600;
+}
+
+@media (max-width: 980px) {
+  body .app-shell .topbar {
+    min-height: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--t-space-md);
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      12px
+      max(16px, env(safe-area-inset-left)) !important;
+    border-bottom: 0 !important;
+    background: rgba(22, 21, 20, 0.88) !important;
+  }
+
+  body .app-shell .topbar > div:first-child {
+    min-width: 0;
+    gap: var(--t-space-md);
+  }
+
+  body .app-shell .topbar .topbar-logo {
+    width: 68px;
+    padding-right: var(--t-space-md);
+  }
+
+  body .app-shell .topbar h1 {
+    margin: 0 !important;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 19px !important;
+    line-height: 1.2 !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The look comes from .avatar above; here only the size and shape. */
+  body .app-shell .topbar .topbar-avatar {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    border-radius: 50%;
+    font-size: 12px;
+  }
+}
+
+/* ---------- Bottom navigation (phone) ---------- */
+@media (max-width: 980px) {
+  body .app-shell {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Khinkalyk stands 8px above the bar (22px gap + 64px bar). */
+  body .mk-layer {
+    bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+
+  body .app-shell .mobile-nav,
+  body .app-shell .mobile-nav.legacy-mobile-nav {
+    left: max(12px, env(safe-area-inset-left)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    bottom: calc(22px + env(safe-area-inset-bottom)) !important;
+    height: 64px;
+    min-height: 64px !important;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 0 !important;
+    padding: 0 6px !important;
+    border: 1px solid var(--t-line-strong) !important;
+    border-radius: 22px !important;
+    background: rgba(32, 31, 30, 0.96) !important;
+    box-shadow: none !important;
+  }
+
+  body .app-shell .legacy-mobile-nav .mobile-nav-item {
+    height: 52px;
+    min-height: 52px !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 2px !important;
+    border-radius: 16px;
+    color: var(--t-text-2);
+  }
+
+  body .app-shell .legacy-mobile-nav .mobile-nav-item > span {
+    font-size: 11px !important;
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  body .app-shell .legacy-mobile-nav .mobile-nav-item.is-active {
+    color: var(--t-gold) !important;
+  }
+
+  body .app-shell .legacy-mobile-nav .mobile-nav-item.is-active > span {
+    font-weight: 600;
+  }
+
+  body .app-shell .legacy-mobile-nav .tm-nav-pill {
+    border-radius: 16px;
+    background: var(--t-gold-tint);
+    box-shadow: none;
+  }
+
+  /* The home tab: a 46px disc inside the bar, gold when you are home. */
+  body .app-shell .legacy-mobile-nav .mobile-nav-home > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  body .app-shell .mobile-nav-home-icon {
+    width: 46px !important;
+    height: 46px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 50%;
+    background: var(--t-surface-3) !important;
+    color: var(--t-text) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  body .app-shell .mobile-nav-home.is-active .mobile-nav-home-icon {
+    background: var(--t-gold) !important;
+    color: var(--t-on-gold) !important;
+  }
+
+  /* While the session is restored, the bar keeps its final shape. */
+  body .app-shell .shell-mobile-nav-skeleton .shell-mobile-nav-item {
+    height: 52px;
+    min-height: 0;
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 370px) {
+  body .app-shell .mobile-nav,
+  body .app-shell .mobile-nav.legacy-mobile-nav {
+    left: max(8px, env(safe-area-inset-left)) !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    padding: 0 4px !important;
+  }
+
+  body .app-shell .legacy-mobile-nav .mobile-nav-item > span {
+    font-size: 10px !important;
+  }
+}
+
+/* ---------- Desktop sidebar ---------- */
+@media (min-width: 981px) {
+  .app-shell .sidebar .nav-item {
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .app-shell .sidebar .nav-item.is-active {
+    font-weight: 600;
+  }
+
+  .app-shell .topbar h1 {
+    letter-spacing: -0.01em;
+  }
+
+  .app-shell .topbar-profile strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .app-shell .topbar-profile span,
+  .app-shell .sidebar-user-copy span {
+    color: var(--t-text-3);
+    font-size: 12.5px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+/* ---------- Legacy screens: one face, quiet labels ---------- */
+/* Page stylesheets load later (lazy chunks), so every rule below is raised by :root. */
+/* The One Face Rule: Prata goes; headings are Golos 700. */
+:root .brand-name,
+:root .panel-heading h3,
+:root .admin-panel-heading-v2 h3,
+:root .duty-tuesday-calendar-v2 h3 {
+  font-family: var(--t-font) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+:root .admin-panel-heading-v2 h3,
+:root .panel-heading h3 {
+  font-size: 19px;
+}
+
+:root .duty-tuesday-calendar-v2 h3 {
+  font-size: 19px;
+  text-transform: none;
+}
+
+/* Gold is earned: a label above a heading is quiet stone, sentence case. */
+:root .eyebrow {
+  color: var(--t-text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Field captions (DESIGN.md → inputs): 13px quiet stone, sentence case. */
+:root .duty-planner-date-v1 label span,
+:root .duty-planner-tuesday-trigger-v2 span {
+  color: var(--t-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---------- Legacy screens: cards, buttons, chips ---------- */
+/* Cards: charcoal surface, hairline, 20px, no shadow or gradient. */
+:root :is(.admin-panel-v2, .duty-planner-card-v1, .duty-planner-team-v1, .duty-planner-publication-v1, .duty-planner-toolbar-v1, .duty-planner-bottom-actions-v2, .admin-metrics-v2 article) {
+  border: 1px solid var(--t-line) !important;
+  border-radius: var(--t-radius-l) !important;
+  background: var(--t-surface) !important;
+  box-shadow: none !important;
+}
+
+/* Stat tiles are rounded.m (14px), not card radius. */
+:root .admin-metrics-v2 article {
+  border-radius: var(--t-radius-m) !important;
+}
+
+/* Rows inside cards step up to brand charcoal. */
+:root .duty-planner-team-v1 article,
+:root .duty-planner-zone-card-v2 {
+  border-color: var(--t-line);
+  border-radius: var(--t-radius-m);
+  background: var(--t-surface-2);
+}
+
+/* Primary: gold fill, ink label, 14px, 52px. One per screen. */
+:root .admin-primary-v2,
+:root .duty-planner-bottom-actions-v2 button.is-send {
+  min-height: 52px;
+  border: 0 !important;
+  border-radius: var(--t-radius-m) !important;
+  background: var(--t-gold) !important;
+  color: var(--t-on-gold) !important;
+  font-weight: 700;
+  transition: transform 160ms var(--t-ease-out), background-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  :root .admin-primary-v2:hover:not(:disabled),
+  :root .duty-planner-bottom-actions-v2 button.is-send:hover:not(:disabled) {
+    background: var(--t-gold-hover) !important;
+  }
+}
+
+:root .admin-primary-v2:active,
+:root .duty-planner-bottom-actions-v2 button.is-send:active {
+  background: var(--t-gold-press) !important;
+  transform: scale(0.97);
+}
+
+/* «Reduce motion»: the press is a colour change only. */
+@media (prefers-reduced-motion: reduce) {
+  :root .admin-primary-v2,
+  :root .duty-planner-bottom-actions-v2 button.is-send {
+    transition: background-color 0.15s ease;
+  }
+
+  :root .admin-primary-v2:active,
+  :root .duty-planner-bottom-actions-v2 button.is-send:active {
+    transform: none;
+  }
+}
+
+/* Secondary: brand charcoal with a strong hairline. */
+:root .duty-planner-bottom-actions-v2 button.is-save,
+:root .duty-planner-actions-v1 button,
+:root .duty-planner-date-v1 button,
+:root .registration-actions-v4 .is-approve,
+:root .admin-compact-action-v2 {
+  border: 1px solid var(--t-line-strong) !important;
+  border-radius: var(--t-radius-m) !important;
+  background: var(--t-surface-2) !important;
+  color: var(--t-text) !important;
+  font-weight: 600;
+  transition: transform 160ms var(--t-ease-out), background-color 0.15s ease;
+}
+
+:root .duty-planner-bottom-actions-v2 button.is-save:active,
+:root .duty-planner-actions-v1 button:active,
+:root .duty-planner-date-v1 button:active,
+:root .registration-actions-v4 .is-approve:active,
+:root .admin-compact-action-v2:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .duty-planner-bottom-actions-v2 button.is-save,
+  :root .duty-planner-actions-v1 button,
+  :root .duty-planner-date-v1 button,
+  :root .registration-actions-v4 .is-approve,
+  :root .admin-compact-action-v2 {
+    transition: background-color 0.15s ease;
+  }
+
+  :root .duty-planner-bottom-actions-v2 button.is-save:active,
+  :root .duty-planner-actions-v1 button:active,
+  :root .duty-planner-date-v1 button:active,
+  :root .registration-actions-v4 .is-approve:active,
+  :root .admin-compact-action-v2:active {
+    transform: none;
+  }
+}
+
+/* Labels break between words, never inside one. */
+:root :is(.duty-planner-actions-v1, .duty-planner-date-v1, .duty-planner-bottom-actions-v2) button {
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+/* Phone: three actions do not fit one row, so 2 + 1 (the send spans the row). */
+@media (max-width: 700px) {
+  :root .duty-planner-actions-v1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  :root .duty-planner-actions-v1 button.is-send {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Green means gain, never an action or a success toast. */
+:root .duty-planner-zone-row-v2 button.is-add {
+  border: 1px solid var(--t-line-strong);
+  background: var(--t-surface-3);
+  color: var(--t-text);
+}
+
+:root .duty-planner-zone-row-v2 button.is-remove {
+  border: 1px solid var(--t-line-strong);
+  background: transparent;
+  color: var(--t-down);
+}
+
+:root .duty-planner-alert-v1.is-success,
+:root .admin-alert-v2.is-success,
+:root .registration-feedback-v4.is-success,
+:root .chat-roles__feedback.is-success {
+  border: 1px solid var(--t-line-strong) !important;
+  background: var(--t-surface-2) !important;
+  color: var(--t-text) !important;
+}
+
+:root .duty-planner-alert-v1.is-error,
+:root .admin-alert-v2:not(.is-success) {
+  border: 0;
+  background: var(--t-down-tint);
+  color: var(--t-down-text);
+}
+
+:root .admin-module-list-v2 > div > span,
+:root .admin-module-list-v2 b {
+  background: var(--t-surface-3);
+  color: var(--t-text-2);
+}
+
+:root .admin-module-list-v2 b {
+  background: transparent;
+}
+
+/* Metadata that fell under 4.5:1 on the old greens. */
+:root .admin-notification-list-v2 small,
+:root .admin-audit-list-v2 small {
+  color: var(--t-text-3);
+  font-size: 11px;
+}
+
+:root .admin-form-v2 label > span {
+  color: var(--t-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:root .admin-progress-v2 progress::-webkit-progress-value { background: var(--t-gold); }
+:root .admin-progress-v2 progress::-moz-progress-bar { background: var(--t-gold); }
+
+/* Duties tabs: the segmented control (brand-charcoal track, raised thumb). */
+:root .duties-page-tabs-v1 {
+  gap: 2px !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: var(--t-radius-segment) !important;
+  background: var(--t-surface-2) !important;
+  box-shadow: none !important;
+}
+
+:root .duties-page-tab-v1 {
+  border: 0 !important;
+  border-radius: var(--t-radius-thumb) !important;
+  color: var(--t-text-2);
+}
+
+:root .duties-page-tab-v1:hover {
+  background: transparent;
+}
+
+:root .duties-page-tab-v1.is-active {
+  background: var(--t-surface-3) !important;
+  color: var(--t-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+:root .duties-page-tab-v1 > span:first-child {
+  background: transparent !important;
+  color: var(--t-text-2) !important;
+}
+
+:root .duties-page-tab-v1.is-active > span:first-child {
+  background: transparent !important;
+  color: var(--t-gold) !important;
+}
+
+/* Chips: department-chip shape on brand charcoal; selected steps up. */
+:root .admin-role-picker-v2 button {
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--t-radius-s);
+  background: var(--t-surface-2);
+  color: var(--t-text-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root .admin-role-picker-v2 button.is-active {
+  background: var(--t-surface-3);
+  color: var(--t-text);
+  font-weight: 600;
+}
+
+:root .duty-planner-person-v1 {
+  border-color: var(--t-line-strong);
+  background: var(--t-surface-3);
+  color: var(--t-text);
+}
+
+/* Dialog of the duty calendar: the shared dialog look. */
+:root .duty-tuesday-calendar-backdrop-v2 {
+  background: var(--t-scrim);
+}
+
+:root .duty-tuesday-calendar-v2 {
+  border: 1px solid var(--t-line-strong);
+  border-radius: var(--t-radius-dialog);
+  background: var(--t-surface);
+  box-shadow: none;
+}
+
+/* Stat tiles (admin metrics): 12.5px label in quiet stone, 17px figure. */
+:root .admin-metrics-v2 span {
+  color: var(--t-text-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root .admin-metrics-v2 svg {
+  color: var(--t-text-2);
+}
+
+/* Registration requests: an ordinary card. */
+:root .registration-admin-v4 {
+  border: 1px solid var(--t-line);
+  border-radius: var(--t-radius-l);
+  background: var(--t-surface);
+  box-shadow: none;
+}
+
+:root .registration-person-v4 > span {
+  border: 0;
+  background: var(--t-surface-3);
+  color: var(--t-text);
+}
+
+:root .registration-request-v4 select {
+  background: var(--t-surface-2);
+}
+
+/* Admin tabs: brand-charcoal track, raised thumb for the open tab. */
+:root body .admin-tabs-v2 {
+  border: 0;
+  border-radius: var(--t-radius-segment);
+  background: var(--t-surface-2);
+  padding: 3px;
+  gap: 2px;
+}
+
+:root body .admin-tabs-v2 > button {
+  border: 0;
+  border-radius: var(--t-radius-thumb);
+  background: transparent;
+  color: var(--t-text-2);
+  font-weight: 500;
+}
+
+:root body .admin-tabs-v2 > button.is-active {
+  background: var(--t-surface-3);
+  color: var(--t-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* A double tap on the bottom bar or in «Ще» is a gesture, not a text
+   selection: labels never light up in the system blue. */
+body .app-shell .legacy-mobile-nav .mobile-nav-item,
+body .mobile-more-sheet :is(button, a) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body .mobile-more-sheet ::selection {
+  background: var(--t-gold-tint);
+}

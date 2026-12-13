@@ -15,6 +15,7 @@
   --t-text-2: #ADA79C;
   --t-text-3: #A09A90;
   --t-gold: #D1B46B;           /* brand gold */
+  --t-gold-hover: #DCC07A;     /* primary hover, DESIGN.md */
   --t-gold-press: #BFA25A;
   /* The one ease-out curve for UI motion (same as `ease.out` in src/lib/motion.tsx). */
   --t-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -31,6 +32,16 @@
   --t-radius-s: 10px;
   --t-radius-m: 14px;
   --t-radius-l: 20px;
+  --t-radius-segment: 12px;
+  --t-radius-thumb: 9px;
+  --t-radius-dialog: 22px;
+  --t-space-xs: 4px;
+  --t-space-sm: 8px;
+  --t-space-md: 12px;
+  --t-space-card: 14px;
+  --t-space-lg: 16px;
+  --t-space-xl: 20px;
+  --t-scrim: rgba(8, 8, 7, 0.62);
 
   /* Legacy token names, repointed so older screens pick up the brand ground. */
   --bg: var(--t-ground);
@@ -43,10 +54,19 @@
   --text: var(--t-text);
   --muted: var(--t-text-2);
   --gold: var(--t-gold);
-  --gold-bright: #DEC383;
+  --gold-bright: var(--t-gold);
   --gold-soft: var(--t-gold-tint);
   --green: var(--t-up);
   --danger: var(--t-down);
+  --wine: var(--t-down);
+  --wine-soft: var(--t-down-tint);
+  --action-success: var(--t-surface-2);
+  --shadow: none;
+  --shadow-sm: none;
+  --radius-sm: var(--t-radius-s);
+  --radius-md: var(--t-radius-m);
+  --radius-lg: var(--t-radius-l);
+  --radius-xl: var(--t-radius-dialog);
 
   font-family: var(--t-font);
   color: var(--t-text);

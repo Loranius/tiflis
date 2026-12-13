@@ -151,7 +151,6 @@
 .admin-panel-heading-v2 > svg { color: var(--gold); }
 .admin-panel-heading-v2 h3 {
   margin: 6px 0 0;
-  font-family: 'Prata', serif;
   font-size: 26px;
   font-weight: 400;
 }

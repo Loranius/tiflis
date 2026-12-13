@@ -60,34 +60,34 @@ export class RootErrorBoundary extends Component<RootErrorBoundaryProps, RootErr
   render() {
     if (!this.state.error) return this.props.children;
 
+    // Literal DESIGN.md values: this screen must render even if the theme CSS failed to load.
     return (
       <main style={{
         minHeight: '100dvh',
         display: 'grid',
         placeItems: 'center',
-        padding: 24,
+        padding: 20,
         background: '#161514',
-        color: '#f2eee5',
-        fontFamily: '"Golos Text", system-ui, sans-serif',
+        color: '#F4F0E8',
+        fontFamily: '"Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif',
       }}>
         <section style={{
           width: 'min(100%, 460px)',
           display: 'grid',
-          gap: 14,
-          padding: 26,
-          border: '1px solid rgba(215,182,108,.28)',
-          borderRadius: 24,
-          background: '#17231b',
-          boxShadow: '0 28px 80px rgba(0,0,0,.38)',
+          gap: 12,
+          padding: 20,
+          border: '1px solid rgba(244, 238, 226, 0.08)',
+          borderRadius: 22,
+          background: '#201F1E',
           textAlign: 'center',
         }}>
-          <span style={{ color: '#d7b66c', fontSize: 12, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase' }}>
+          <span style={{ color: '#ADA79C', fontSize: 13, fontWeight: 500 }}>
             Захищене відновлення
           </span>
-          <h1 style={{ margin: 0, color: '#f4d98e', fontFamily: 'Prata, serif', fontSize: 30, fontWeight: 400 }}>
+          <h1 style={{ margin: 0, color: '#F4F0E8', fontSize: 19, fontWeight: 700 }}>
             Розділ не завантажився
           </h1>
-          <p style={{ margin: 0, color: '#b8c1ba', lineHeight: 1.65 }}>
+          <p style={{ margin: 0, color: '#ADA79C', fontSize: 15, lineHeight: 1.55 }}>
             Портал не залишить вас на чорному екрані. Перезапустіть робочу версію — застарілий кеш Тифлісу буде очищено автоматично.
           </p>
           <button
@@ -95,16 +95,18 @@ export class RootErrorBoundary extends Component<RootErrorBoundaryProps, RootErr
             onClick={this.recover}
             disabled={this.state.recovering}
             style={{
-              minHeight: 48,
-              marginTop: 4,
-              border: '1px solid rgba(215,182,108,.34)',
+              height: 52,
+              marginTop: 8,
+              padding: '0 20px',
+              border: 0,
               borderRadius: 14,
-              background: 'linear-gradient(135deg,#d7b66c,#b99045)',
-              color: '#17150f',
+              background: '#D1B46B',
+              color: '#1A1918',
               font: 'inherit',
-              fontWeight: 850,
+              fontSize: 15,
+              fontWeight: 600,
               cursor: this.state.recovering ? 'wait' : 'pointer',
-              opacity: this.state.recovering ? .72 : 1,
+              opacity: this.state.recovering ? 0.72 : 1,
             }}
           >
             {this.state.recovering ? 'Відновлюємо…' : 'Перезапустити портал'}

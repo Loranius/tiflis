@@ -34,6 +34,8 @@ import { AnimatePresence, m, useReducedMotion, type PanInfo } from 'motion/react
 import { playDialogEnter, spring, useFirstTime } from '../lib/motion';
 import { useAuth } from '../auth/AuthProvider';
 import { accessiblePages, isTrainee, pages, type PageKey } from '../lib/acl';
+import { initialsOf } from '../lib/initials';
+import { isOpeningTap } from '../lib/tapGuard';
 import { prefetchPage, preloadPage } from '../lib/pageLoaders';
 import { usePresencePing } from '../lib/presence';
 import tiflisLogo from '../assets/brand/tiflis-wordmark-gold.png';
@@ -169,6 +171,7 @@ export const AppShell = memo(function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const moreSheetRef = useRef<HTMLElement>(null);
+  const moreOpenedAt = useRef<number | null>(null);
 
   const accessible = useMemo(
     () => new Set<PageKey>(user ? accessiblePages(user) : []),
@@ -310,12 +313,22 @@ export const AppShell = memo(function AppShell() {
   if (!user) return null;
 
   const roleLabel = roleNames[user.role] || user.role;
+  const initials = initialsOf(user.displayName);
   const routeOffset = reduceMotion ? 0 : transitionDirection === 'backward' ? -18 : 18;
   // Swipe the «Ще» sheet down to close. The shared modal CSS pins `transform`,
   // so the sheet follows the finger through the independent `translate` property.
   const followSwipe = (_event: PointerEvent, info: PanInfo) => {
     const sheet = moreSheetRef.current;
     if (sheet) sheet.style.translate = `0 ${Math.max(0, info.offset.y)}px`;
+  };
+  const openMore = () => {
+    moreOpenedAt.current = performance.now();
+    setMoreOpen(true);
+  };
+  // The tap that opened «Ще» (or its double-tap twin) must not log out.
+  const logoutFromSheet = () => {
+    if (isOpeningTap(moreOpenedAt.current, performance.now())) return;
+    void logout();
   };
   const closeOnSwipe = (_event: PointerEvent, info: PanInfo) => {
     const sheet = moreSheetRef.current;
@@ -355,7 +368,7 @@ export const AppShell = memo(function AppShell() {
         </nav>
 
         <div className="sidebar-user">
-          <div className="avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
+          <div className="avatar">{initials}</div>
           <div className="sidebar-user-copy">
             <strong>{user.displayName}</strong>
             <span>{roleLabel}</span>
@@ -384,8 +397,10 @@ export const AppShell = memo(function AppShell() {
               {pages[activeKey].title}
             </m.h1>
           </div>
+          {/* Phone top bar (variant A): the viewer's initials on the right. */}
+          <div className="avatar topbar-avatar" aria-hidden="true">{initials}</div>
           <div className="topbar-profile">
-            <div className="avatar avatar-small">{user.displayName.slice(0, 1).toUpperCase()}</div>
+            <div className="avatar avatar-small">{initials}</div>
             <div>
               <strong>{user.displayName}</strong>
               <span>{roleLabel}</span>
@@ -426,7 +441,7 @@ export const AppShell = memo(function AppShell() {
             ref={moreTriggerRef}
             type="button"
             className={`mobile-nav-item mobile-nav-more mobile-slot-more${moreContainsActive || moreOpen ? ' is-active' : ''}`}
-            onClick={() => setMoreOpen(true)}
+            onClick={openMore}
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
             aria-controls="mobile-more-sheet"
@@ -475,7 +490,7 @@ export const AppShell = memo(function AppShell() {
             </div>
 
             <div className="mobile-more-profile">
-              <div className="avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
+              <div className="avatar">{initials}</div>
               <div className="mobile-more-profile-copy">
                 <strong>{user.displayName}</strong>
                 <span>{roleLabel}</span>
@@ -507,7 +522,7 @@ export const AppShell = memo(function AppShell() {
               </button>
             </div>
 
-            <button className="mobile-more-logout" type="button" onClick={() => void logout()}>
+            <button className="mobile-more-logout" type="button" onClick={logoutFromSheet}>
               <LogOut size={18} />
               Вийти з порталу
             </button>

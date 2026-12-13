@@ -25,6 +25,8 @@ import './route-transitions.css';
 import './motion.css';
 import './more-sheet.css';
 import './decor.css';
+// Variant A shell and shared blocks: must stay the last stylesheet.
+import './theme/shell-a.css';
 
 import { MotionRoot } from './lib/motion';
 import { isPortalWorker } from './lib/portalWorker';

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACT_MS, nextActDelay, pickAct, planStroll, reactionFor, STROLL_EVERY_MS, STROLL_SPEED } from '../src/components/mascot/acting.ts';
+import * as acting from '../src/components/mascot/acting.ts';
+import { ACT_MS, nextActDelay, pickAct, reactionFor } from '../src/components/mascot/acting.ts';
 
-test('acts vary, never repeat back to back, and include the new beats; strolls run on their own timer', () => {
+test('acts vary, never repeat back to back, and include the new beats; he never walks on his own', () => {
   let previous = null as ReturnType<typeof pickAct> | null;
   const seen = new Set<string>();
   for (let i = 0; i < 600; i += 1) {
@@ -12,32 +13,13 @@ test('acts vary, never repeat back to back, and include the new beats; strolls r
     previous = act;
   }
   for (const act of ['hop', 'sway', 'shuffle', 'clap', 'look', 'spin', 'startle', 'doze']) assert.ok(seen.has(act), act);
-  assert.ok(!seen.has('stroll'), 'strolls are not random beats');
-  assert.equal(STROLL_EVERY_MS, 20000);
+  assert.ok(!seen.has('stroll'), 'no strolls: only a drag moves him (owner, December 2026)');
+  assert.ok(!('planStroll' in acting) && !('STROLL_EVERY_MS' in acting), 'stroll planning is gone');
 });
 
 test('idle pause between acts is 7–16 s', () => {
   assert.equal(nextActDelay(() => 0), 7000);
   assert.ok(nextActDelay(() => 0.9999) <= 16000);
-});
-
-test('a stroll goes 60–160 px to a side with room, stays on screen, and is where he stays', () => {
-  for (let i = 0; i < 200; i += 1) {
-    const plan = planStroll({ left: 160, width: 390 }, Math.random);
-    assert.ok(plan, 'room both ways');
-    assert.ok(plan.distance >= 60 && plan.distance <= 160, `distance ${plan.distance}`);
-    const target = plan.direction === 'left' ? 160 - plan.distance : 160 + plan.distance;
-    assert.ok(target >= 8 && target <= 390 - 56 - 8, `target ${target}`);
-    assert.equal(plan.target, target);
-  }
-  // Pressed into the right corner: only left.
-  assert.equal(planStroll({ left: 326, width: 390 }, () => 0.5)?.direction, 'left');
-  // At the left edge: only right.
-  assert.equal(planStroll({ left: 8, width: 390 }, () => 0.5)?.direction, 'right');
-  // No room either way.
-  assert.equal(planStroll({ left: 20, width: 120 }, () => 0.5), null);
-  const any = planStroll({ left: 322, width: 390 }, () => 0.5);
-  assert.ok(any && Math.abs(any.ms - (any.distance / STROLL_SPEED) * 1000) < 1);
 });
 
 test('beats have durations and moods trigger fitting beats', () => {

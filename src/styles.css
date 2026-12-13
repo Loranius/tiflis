@@ -45,8 +45,8 @@ a { color: inherit; text-decoration: none; }
   background: linear-gradient(180deg, #111a14, #0d1510);
 }
 .brand { display: flex; align-items: center; gap: 13px; padding: 0 8px 24px; border-bottom: 1px solid var(--border); }
-.brand-mark { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 14px; background: var(--gold-soft); color: var(--gold); font-family: 'Prata', serif; font-size: 23px; }
-.brand-name { font-family: 'Prata', serif; font-size: 21px; }
+.brand-mark { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 14px; background: var(--gold-soft); color: var(--gold); font-weight: 700; font-size: 23px; }
+.brand-name { font-weight: 700; font-size: 21px; }
 .brand-caption { margin-top: 2px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
 .sidebar-nav { display: grid; gap: 5px; margin-top: 22px; }
 .nav-item { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 13px; border: 1px solid transparent; border-radius: 13px; color: #aebbb1; font-size: 13px; font-weight: 700; transition: .18s ease; }
@@ -63,7 +63,7 @@ a { color: inherit; text-decoration: none; }
 
 .workspace { min-width: 0; }
 .topbar { min-height: 91px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px clamp(24px, 4vw, 58px); border-bottom: 1px solid var(--border); background: rgba(11,18,14,.8); backdrop-filter: blur(16px); }
-.topbar h1 { margin: 6px 0 0; font-family: 'Prata', serif; font-size: clamp(24px, 3vw, 34px); font-weight: 400; }
+.topbar h1 { margin: 6px 0 0; font-size: clamp(24px, 3vw, 34px); font-weight: 400; }
 .topbar-profile { display: flex; align-items: center; gap: 10px; }
 .topbar-profile > div:last-child { display: grid; gap: 2px; }
 .topbar-profile strong { font-size: 12px; }
@@ -72,7 +72,7 @@ a { color: inherit; text-decoration: none; }
 .mobile-nav { display: none; }
 
 .panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.panel-heading h3 { margin: 6px 0 0; font-family: 'Prata', serif; font-size: 24px; font-weight: 400; }
+.panel-heading h3 { margin: 6px 0 0; font-size: 24px; font-weight: 400; }
 .schedule-list, .notification-list { display: grid; gap: 8px; }
 
 .priority-dot { width: 8px; height: 8px; flex: 0 0 auto; margin-top: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 5px var(--gold-soft); }

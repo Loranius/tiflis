@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { m, useReducedMotion } from 'motion/react';
 import { Khinkali } from './Khinkali';
-import { ACT_MS, moodForBeat, nextActDelay, pickAct, planStroll, reactionFor, STROLL_EVERY_MS, type Act, type Beat } from './acting';
+import { ACT_MS, moodForBeat, nextActDelay, pickAct, reactionFor, type Act, type Beat } from './acting';
 import { dozeLine, dropLine, pickupLine, tapLine, type Line, type Mood } from './lines';
 import { clampPosition, isAtRest, isGliding, releaseVelocity, stepGlide, stepPendulum, type Glide, type Pendulum } from './physics';
 import { useMascotReactions } from './reactions';
@@ -58,7 +58,9 @@ export function useMascotHidden(): boolean {
 
 /* ─── Where he stands (per device) ─── */
 
-const POSITION_KEY = 'tiflis.mascot.position';
+/* v2 (owner, December 2026): he no longer walks, so places saved by his old
+   strolls are dropped and everyone starts bottom-right; only a drag moves him. */
+const POSITION_KEY = 'tiflis.mascot.position.v2';
 const SIZE = { width: 56, height: 60 };
 /** The knot tip in the 56×60 drawing: this is where the finger holds him. */
 const KNOT = { x: 28, y: 4 };
@@ -121,7 +123,8 @@ function shouldStepAway(): boolean {
 
 /**
  * Хінкалик lives above the bottom navigation, bottom-right, or wherever the
- * person put him. He idles, walks a little every 20–40 s, talks in a bubble
+ * person dragged him; he never walks on his own (owner, December 2026). He
+ * idles in place (hops, sways, claps, dozes), talks in a bubble
  * (one line at a time, 6 s or until tapped), steps away while a dialog is open
  * or a field is focused. Drag him by the knot to move him: his body swings like
  * a pendulum against the hand and keeps swaying a few seconds after he is set
@@ -132,8 +135,6 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
   const hidden = useMascotHidden();
   const reduce = useReducedMotion() ?? false;
   const [position, setPosition] = useState<Position | null>(readPosition);
-  const [x, setX] = useState(0);
-  const [walking, setWalking] = useState(false);
   const [facing, setFacing] = useState<'left' | 'right'>('left');
   const [away, setAway] = useState(false);
   const awayRef = useRef(false);
@@ -233,16 +234,8 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
   /* ─── Acting: every 7–16 s of quiet he does something, then holds still ─── */
 
   const [beat, setBeat] = useState<Beat | null>(null);
-  // Profile view (the reference sheet's side drawing) for strolls and looking around.
+  // Profile view (the reference sheet's side drawing) for looking around.
   const [profile, setProfile] = useState(false);
-  const [walkMs, setWalkMs] = useState(2400);
-  // One frame with no transition: re-anchoring after a walk must not slide.
-  const [instant, setInstant] = useState(false);
-  useEffect(() => {
-    if (!instant) return;
-    const frameId = window.requestAnimationFrame(() => setInstant(false));
-    return () => window.cancelAnimationFrame(frameId);
-  }, [instant]);
   const actTimers = useRef<number[]>([]);
   const acting = useRef(false);
   const lastAct = useRef<Act | null>(null);
@@ -257,10 +250,7 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
     actTimers.current = [];
     acting.current = false;
     setBeat(null);
-    setWalking(false);
     setProfile(false);
-    setInstant(true);
-    setX(0);
     setFacing('left');
   }, []);
 
@@ -280,8 +270,7 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
   }, [later]);
 
   const play = useCallback((act: Act) => {
-    // Walks run on their own timer, so they do not count as the last beat.
-    if (act !== 'stroll') lastAct.current = act;
+    lastAct.current = act;
     if (act === 'look') {
       acting.current = true;
       setProfile(true);
@@ -289,43 +278,6 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
       later(() => setFacing('left'), 800);
       later(() => setFacing('right'), 1500);
       later(() => { setFacing('left'); setProfile(false); acting.current = false; }, 2300);
-      return;
-    }
-    if (act === 'stroll') {
-      // A walk to a new spot; he stays where he arrives (owner, November 2026).
-      const vp = viewport();
-      const box = rootRef.current?.getBoundingClientRect();
-      const start = positionRef.current ?? (box ? { left: box.left, top: box.top } : null);
-      if (!start) return;
-      const plan = planStroll({ left: start.left, width: vp.width }, Math.random);
-      if (!plan) { playBeat('shuffle'); return; }
-      acting.current = true;
-      // Pin the start in absolute coordinates, then walk: legs cycle while the root travels.
-      setInstant(true);
-      positionRef.current = start;
-      setPosition(start);
-      setWalkMs(plan.ms);
-      setProfile(true);
-      setFacing(plan.direction);
-      setWalking(true);
-      setX(plan.target - start.left);
-      later(() => {
-        // Arrived: this is his place now. Hold, glance back over the shoulder, face front.
-        const placed = clampPosition({ left: plan.target, top: start.top }, SIZE, viewport());
-        setInstant(true);
-        positionRef.current = placed;
-        setPosition(placed);
-        savePosition(placed);
-        setX(0);
-        setWalking(false);
-        later(() => setFacing(plan.direction === 'left' ? 'right' : 'left'), 600);
-        later(() => setFacing(plan.direction), 1200);
-        later(() => {
-          setProfile(false);
-          setFacing('left');
-          acting.current = false;
-        }, 1800);
-      }, plan.ms);
       return;
     }
     if (act === 'doze' && Math.random() < 0.4) say(dozeLine(Math.random));
@@ -346,19 +298,6 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
     return () => window.clearTimeout(timer);
   }, [reduce, hidden, away, menuOpen, canAct, play]);
 
-  // Every 20 s he walks somewhere new and stays there. If a beat is still
-  // playing when the walk is due, he walks right after it ends.
-  const nextStrollAt = useRef(Date.now() + STROLL_EVERY_MS);
-  useEffect(() => {
-    if (reduce || hidden) return;
-    const timer = window.setInterval(() => {
-      if (Date.now() < nextStrollAt.current || acting.current || away || menuOpen || !canAct()) return;
-      nextStrollAt.current = Date.now() + STROLL_EVERY_MS;
-      play('stroll');
-    }, 500);
-    return () => window.clearInterval(timer);
-  }, [reduce, hidden, away, menuOpen, canAct, play]);
-
   // Stepping away, hiding or a menu stops the act; he waits at home.
   useEffect(() => {
     if (away || hidden || menuOpen) stopActing();
@@ -376,7 +315,6 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
   useEffect(() => {
     const onResize = () => {
       setPosition(readPosition());
-      setX(0);
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -547,10 +485,10 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
   const [side, setSide] = useState({ left: false, below: false });
   useLayoutEffect(() => {
     const vp = viewport();
-    const left = position ? position.left + x : vp.width - SIZE.width;
+    const left = position ? position.left : vp.width - SIZE.width;
     const top = position ? position.top : vp.height;
     setSide({ left: left < vp.width / 2 - SIZE.width / 2, below: top < 150 });
-  }, [position, x]);
+  }, [position]);
 
   if (hidden) return null;
 
@@ -567,12 +505,7 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
       transition={{ duration: reduce ? 0 : 0.22, ease: [0.23, 1, 0.32, 1] }}
       aria-hidden={away || undefined}
     >
-      <m.div
-        className="mk-walker"
-        initial={false}
-        animate={{ transform: `translateX(${x}px)` }}
-        transition={{ duration: reduce || dragging || instant ? 0 : walkMs / 1000, ease: [0.45, 0, 0.55, 1] }}
-      >
+      <div className="mk-walker">
         {bubble ? (
           <button
             key={bubble.id}
@@ -594,7 +527,7 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
             onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); closeMenu(); } }}
           >
             {position ? (
-              <button type="button" role="menuitem" onClick={() => { setPosition(null); savePosition(null); setX(0); closeMenu(); }}>
+              <button type="button" role="menuitem" onClick={() => { setPosition(null); savePosition(null); closeMenu(); }}>
                 Повернути на місце
               </button>
             ) : null}
@@ -625,10 +558,10 @@ export function MascotLayer({ tourOffered = false }: { tourOffered?: boolean }) 
           onClick={onClick}
         >
           <div ref={swingRef} className="mk-swing">
-            <Khinkali mood={mood} walking={walking && !dragging} facing={facing} still={reduce} act={dragging ? null : beat} view={profile && !dragging ? 'side' : 'front'} />
+            <Khinkali mood={mood} walking={false} facing={facing} still={reduce} act={dragging ? null : beat} view={profile && !dragging ? 'side' : 'front'} />
           </div>
         </button>
-      </m.div>
+      </div>
     </m.div>
   );
 }
