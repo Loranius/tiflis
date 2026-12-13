@@ -39,6 +39,18 @@ import {
   parsePoll,
   formatToday,
   formatWeather,
+  FIND_LIMIT,
+  FIND_USAGE,
+  formatFind,
+  formatStats,
+  isStoredMessage,
+  likePattern,
+  messageKind,
+  messageLink,
+  messageText,
+  parseFindArgs,
+  parseStatsPeriod,
+  periodSince,
   HELP_TEXT,
   mentionsWeather,
   parseOpenMeteo,
@@ -472,6 +484,7 @@ async function simpleAnswer(db: Db, chatId: number, command: string, from: { id:
     case "birthdays": return await birthdays(db);
     case "lunch": return await lunch(db);
     case "weather": return formatWeather(await getWeather());
+    case "stats": return await chatStats(db, chatId, "");
     case "thanks": return await thanksTop(db, chatId);
     case "notes": return await listNotes(db, chatId);
     case "roles": return formatRoles(await chatMembers(db, chatId));
@@ -728,6 +741,112 @@ async function askAi(db: Db, chatId: number, tgId: number, question: string, rep
   await tg("sendMessage", { chat_id: chatId, text: answer.text, disable_web_page_preview: true, reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } });
 }
 
+/* ─── Chat statistics and message search ─── */
+
+/** Kyiv midnight today, as an instant (the start of «/stats сьогодні»). */
+function kyivMidnight(now = new Date()): Date {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Kyiv", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return new Date(now.getTime() - ((get("hour") * 60 + get("minute")) * 60 + get("second")) * 1000 - now.getMilliseconds());
+}
+
+function kyivShort(at: string): string {
+  return new Intl.DateTimeFormat("uk-UA", { timeZone: "Europe/Kyiv", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(at)).replace(",", "");
+}
+
+/** Every person's message in an enabled chat: who, when, what kind, and the text or caption. */
+async function recordMessage(db: Db, chatId: number, message: Update) {
+  const { error } = await db.from("telegram_messages").upsert({
+    chat_id: chatId,
+    message_id: message.message_id,
+    tg_id: message.from.id,
+    sent_at: new Date(Number(message.date) * 1000).toISOString(),
+    kind: messageKind(message),
+    text: messageText(message),
+  }, { onConflict: "chat_id,message_id", ignoreDuplicates: true });
+  if (error) console.error("message record failed", error.code ?? "", error.message ?? "");
+}
+
+/** An edited message keeps its place; only the text changes. */
+async function onEdited(db: Db, message: Update) {
+  if (!message.from || message.from.is_bot) return;
+  await db.from("telegram_messages")
+    .update({ text: messageText(message), edited_at: new Date(Number(message.edit_date ?? message.date) * 1000).toISOString() })
+    .eq("chat_id", message.chat.id).eq("message_id", message.message_id);
+}
+
+/** Display names for Telegram ids: the portal name, else the Telegram name. Left members too. */
+async function namesFor(db: Db, chatId: number, ids: number[]): Promise<Map<number, string>> {
+  if (!ids.length) return new Map();
+  const [users, rows] = await Promise.all([
+    portalUsers(db),
+    db.from("telegram_chat_members").select("tg_id,first_name,last_name").eq("chat_id", chatId).in("tg_id", ids),
+  ]);
+  const portal = new Map(users.flatMap((user) => {
+    const id = portalTgId(user);
+    return id ? [[id, user.display_name || user.login] as const] : [];
+  }));
+  const names = new Map<number, string>();
+  for (const row of (rows.data ?? []) as Array<{ tg_id: number; first_name: string; last_name: string | null }>) {
+    names.set(Number(row.tg_id), [row.first_name, row.last_name].filter(Boolean).join(" "));
+  }
+  return new Map(ids.map((id) => [id, portal.get(id) || names.get(id) || "Учасник"]));
+}
+
+async function chatStats(db: Db, chatId: number, args: string): Promise<string> {
+  const period = parseStatsPeriod(args);
+  const now = new Date();
+  const since = periodSince(period, now, kyivMidnight(now));
+  const { data, error } = await db.rpc("telegram_chat_stats", { p_chat: chatId, p_since: since ? since.toISOString() : null });
+  if (error) throw error;
+  const top = ((data?.top ?? []) as Array<{ tg_id: number; count: number }>);
+  const names = await namesFor(db, chatId, top.map((row) => Number(row.tg_id)));
+  return formatStats({
+    total: Number(data?.total ?? 0),
+    people: Number(data?.people ?? 0),
+    top: top.map((row) => ({ name: names.get(Number(row.tg_id)) ?? "Учасник", count: Number(row.count) })),
+    hours: data?.hours ?? {},
+    weekdays: data?.weekdays ?? {},
+  }, period);
+}
+
+/** «/find слово», «/find слово @username», or «/find» as a reply: admins only. */
+async function findMessages(db: Db, chatId: number, message: Update, args: string) {
+  const replyTo = message.message_id;
+  if (!(await isChatAdmin(db, chatId, message.from.id))) {
+    return void await send(chatId, "🔎 Шукати повідомлення можуть лише адміни чату або порталу. Статистика для всіх — /stats", replyTo);
+  }
+  const { query, username } = parseFindArgs(args);
+  const replied = message.reply_to_message?.from;
+  let personId: number | null = replied && !replied.is_bot ? Number(replied.id) : null;
+  if (!personId && username) {
+    const { data } = await db.from("telegram_chat_members").select("tg_id").eq("chat_id", chatId).ilike("username", username).maybeSingle();
+    if (!data) return void await send(chatId, `🔎 Не знаю в цьому чаті @${escapeHtml(username)}.`, replyTo);
+    personId = Number(data.tg_id);
+  }
+  if (!query && !personId) return void await send(chatId, FIND_USAGE, replyTo);
+  let request = db.from("telegram_messages")
+    .select("message_id,tg_id,sent_at,kind,text")
+    .eq("chat_id", chatId)
+    .neq("message_id", message.message_id)
+    .order("sent_at", { ascending: false })
+    .limit(FIND_LIMIT);
+  if (personId) request = request.eq("tg_id", personId);
+  if (query) request = request.ilike("text", likePattern(query)).not("text", "ilike", "/%");
+  const { data, error } = await request;
+  if (error) throw error;
+  const rows = (data ?? []) as Array<{ message_id: number; tg_id: number; sent_at: string; kind: string; text: string | null }>;
+  const names = await namesFor(db, chatId, [...new Set([...rows.map((row) => Number(row.tg_id)), ...(personId ? [personId] : [])])]);
+  const text = formatFind(query, personId ? names.get(personId) ?? null : null, rows.map((row) => ({
+    name: names.get(Number(row.tg_id)) ?? "Учасник",
+    when: kyivShort(row.sent_at),
+    text: row.text,
+    kind: row.kind,
+    link: messageLink(chatId, Number(row.message_id)),
+  })));
+  await send(chatId, text, replyTo);
+}
+
 /* ─── Updates ─── */
 
 async function ensureChat(db: Db, chat: { id: number; title?: string }) {
@@ -761,6 +880,7 @@ async function onMessage(db: Db, message: Update) {
 
   const state = await ensureChat(db, chat);
   if (message.from) await upsertMember(db, chat.id, message.from);
+  if (state.enabled && isStoredMessage(message)) await recordMessage(db, chat.id, message);
   for (const user of message.new_chat_members ?? []) await upsertMember(db, chat.id, user);
   if (message.left_chat_member) {
     await db.from("telegram_chat_members").update({ left_at: new Date().toISOString() }).eq("chat_id", chat.id).eq("tg_id", message.left_chat_member.id);
@@ -827,6 +947,10 @@ async function onMessage(db: Db, message: Update) {
       return void await send(chat.id, await who(db, chat.id, parsed.args), replyTo);
     case "poll":
       return await sendPoll(chat.id, parsed.args, replyTo);
+    case "stats":
+      return void await send(chat.id, await chatStats(db, chat.id, parsed.args), replyTo);
+    case "find":
+      return await findMessages(db, chat.id, message, parsed.args);
     case "ask":
       return await askAi(db, chat.id, message.from.id, parsed.args, replyTo, !("fromText" in parsed));
     case "note":
@@ -857,7 +981,7 @@ function ownsUpdate(update: Update): boolean {
   if (update.my_chat_member) return true;
   // Menu buttons («menu:…», «do:…») are ours; the approval buttons go on to quick-responder.
   if (update.callback_query) return parseMenuData(update.callback_query.data ?? "") !== null;
-  const type = update.message?.chat?.type;
+  const type = (update.message ?? update.edited_message)?.chat?.type;
   return type === "group" || type === "supergroup";
 }
 
@@ -939,7 +1063,7 @@ async function setup(url: string) {
   // not a group update is forwarded back to it (see `forwardToLegacy`).
   if (current && current !== url && current !== LEGACY_WEBHOOK_URL) return { ok: false, conflict: current, bot: botUsername };
   const secret = await webhookSecret();
-  const hook = await tg("setWebhook", { url, secret_token: secret, allowed_updates: ["message", "my_chat_member", "callback_query"], drop_pending_updates: false });
+  const hook = await tg("setWebhook", { url, secret_token: secret, allowed_updates: ["message", "edited_message", "my_chat_member", "callback_query"], drop_pending_updates: false });
   const commands = await tg("setMyCommands", { commands: COMMANDS, scope: { type: "all_group_chats" }, language_code: "" });
   await tg("setChatMenuButton", { menu_button: { type: "commands" } });
   const db: Db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -1000,6 +1124,7 @@ Deno.serve(async (req: Request) => {
     else if (update.my_chat_member) await onBotMembership(db, update);
     else if (update.callback_query) await onCallback(db, update.callback_query);
     else if (update.message) await onMessage(db, update.message);
+    else if (update.edited_message) await onEdited(db, update.edited_message);
   } catch (error) {
     const detail = error instanceof Error ? error.stack ?? `${error.name}: ${error.message}` : String(error);
     console.error("tiflis-telegram-bot failed", redactToken(detail, BOT_TOKEN));

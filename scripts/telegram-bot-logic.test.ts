@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatFind,
+  formatStats,
+  isStoredMessage,
+  likePattern,
+  messageKind,
+  messageLink,
+  messageText,
+  parseFindArgs,
+  parseStatsPeriod,
+  periodSince,
   describeWeatherCode,
   formatWeather,
   mentionsWeather,
@@ -418,4 +428,72 @@ test('weather: command, phrase, button, and questions for the AI', () => {
   assert.ok(mentionsWeather('чи буде завтра дощ?'));
   assert.ok(mentionsWeather('Що вдягнути на зміну, холодно?'));
   assert.ok(!mentionsWeather('яке вино до хінкалі'));
+});
+
+test('stored messages: people\'s posts with their kind and text, not joins or bots', () => {
+  const from = { id: 7, first_name: 'А' };
+  assert.equal(isStoredMessage({ from, text: 'привіт' }), true);
+  assert.equal(isStoredMessage({ from, photo: [{}], caption: 'зал' }), true);
+  assert.equal(isStoredMessage({ from: { ...from, is_bot: true }, text: 'x' }), false);
+  assert.equal(isStoredMessage({ from, new_chat_members: [from] }), false);
+  assert.equal(isStoredMessage({ from, left_chat_member: from }), false);
+  assert.equal(messageKind({ voice: {} }), 'voice');
+  assert.equal(messageKind({ text: 'a' }), 'text');
+  assert.equal(messageText({ caption: '  фото столу ' }), 'фото столу');
+  assert.equal(messageText({ sticker: {} }), null);
+  assert.equal((messageText({ text: 'я'.repeat(5000) }) as string).length, 4000);
+});
+
+test('stats period: words pick the period, default is 30 days', () => {
+  assert.equal(parseStatsPeriod('').key, 'month');
+  assert.equal(parseStatsPeriod('сьогодні').key, 'day');
+  assert.equal(parseStatsPeriod('за тиждень').key, 'week');
+  assert.equal(parseStatsPeriod('все').key, 'all');
+  const now = new Date('2026-12-11T20:00:00Z');
+  const midnight = new Date('2026-12-10T22:00:00Z');
+  assert.equal(periodSince(parseStatsPeriod('сьогодні'), now, midnight), midnight);
+  assert.equal(periodSince(parseStatsPeriod('тиждень'), now, midnight)?.toISOString(), '2026-12-04T20:00:00.000Z');
+  assert.equal(periodSince(parseStatsPeriod('все'), now, midnight), null);
+});
+
+test('stats: text commands and the keyboard reach it', () => {
+  assert.deepEqual(parseTextCommand('Тифліс хто найбільше пише?'), { command: 'stats', args: '' });
+  assert.deepEqual(parseTextCommand('Тифліс статистика тиждень'), { command: 'stats', args: 'тиждень' });
+  assert.deepEqual(parseTextCommand('Тифліс хто миє посуд'), { command: 'who', args: 'миє посуд' });
+  assert.deepEqual(parseTextCommand('Тифліс знайди банкет'), { command: 'find', args: 'банкет' });
+  assert.deepEqual(parseKeyboardButton('📊 Статистика'), { command: 'stats', args: '' });
+  assert.ok(COMMANDS.some((command) => command.command === 'stats'));
+  assert.ok(COMMANDS.some((command) => command.command === 'find'));
+  assert.match(HELP_TEXT, /90 днів/, 'the chat is told its messages are kept');
+});
+
+test('formatStats: top writers, busiest hour and day, escaped names', () => {
+  const text = formatStats({
+    total: 42, people: 3,
+    top: [{ name: 'Оля <3', count: 20 }, { name: 'Ігор', count: 15 }, { name: 'Марта', count: 7 }],
+    hours: { '9': 4, '14': 20, '21': 18 }, weekdays: { '2': 30, '5': 12 },
+  }, parseStatsPeriod('тиждень'));
+  assert.match(text, /Повідомлень: <b>42<\/b> · людей: <b>3<\/b>/);
+  assert.match(text, /1\. 🥇 Оля &lt;3 — 20/);
+  assert.match(text, /о 14:00–15:00/);
+  assert.match(text, /вівторок/);
+  assert.match(formatStats({ total: 0, people: 0, top: [], hours: {}, weekdays: {} }, parseStatsPeriod('сьогодні')), /тихо/);
+});
+
+test('find: words, a username, a literal pattern, a link to the message', () => {
+  assert.deepEqual(parseFindArgs('банкет @Olena субота'), { query: 'банкет субота', username: 'olena' });
+  assert.deepEqual(parseFindArgs(''), { query: '', username: null });
+  const slash = String.fromCharCode(92);
+  assert.equal(likePattern('50%_off'), `%50${slash}%${slash}_off%`);
+  assert.equal(messageLink(-1001234567890, 55), 'https://t.me/c/1234567890/55');
+  assert.equal(messageLink(-4567, 55), null);
+  const text = formatFind('банкет', null, [
+    { name: 'Оля', when: '11.12 20:15', text: 'Завтра банкет на 30 <людей>', kind: 'text', link: 'https://t.me/c/1/5' },
+    { name: 'Ігор', when: '10.12 09:00', text: null, kind: 'voice', link: null },
+  ]);
+  assert.match(text, /«банкет»/);
+  assert.match(text, /<b>11\.12 20:15<\/b> · Оля <a href="https:\/\/t\.me\/c\/1\/5">↗<\/a>/);
+  assert.match(text, /&lt;людей&gt;/);
+  assert.match(text, /🎤 голосове/);
+  assert.match(formatFind('ніщо', 'Оля', []), /Нічого не знайшов «ніщо» від Оля/);
 });

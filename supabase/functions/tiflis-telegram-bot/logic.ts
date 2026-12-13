@@ -52,6 +52,8 @@ export const COMMANDS: Array<{ command: string; description: string }> = [
   { command: 'notes', description: 'Збережені нотатки' },
   { command: 'roles', description: 'Хто є хто' },
   { command: 'all', description: 'Покликати всіх у чаті' },
+  { command: 'stats', description: 'Статистика чату: хто скільки пише' },
+  { command: 'find', description: 'Пошук повідомлень (адмін): /find слово' },
   { command: 'poll', description: 'Опитування: /poll Питання | Так | Ні' },
   { command: 'ask', description: 'Спитати ШІ: /ask яке вино до хінкалі?' },
   { command: 'menu', description: 'Кнопки під полем вводу' },
@@ -75,15 +77,15 @@ export const HELP_TEXT = [
   '/best — найкращий офіціант дня · /birthdays — найближчі днюхи',
   '«+» або «дякую» у відповідь на повідомлення — подякувати · /thanks — топ місяця',
   '#wifi — показати нотатку · /notes — усі нотатки',
-  '/roles — хто є хто · /horoscope — гороскоп',
+  '/roles — хто є хто · /horoscope — гороскоп · /stats — хто скільки пише',
   '',
   '<b>Для адмінів</b>',
   '/note wifi текст (або відповіддю на повідомлення) · /delnote wifi',
   '/role кухар — відповіддю на повідомлення людини; /role - — прибрати',
-  '',
+  '/find слово — пошук повідомлень; відповіддю на чиєсь — останні повідомлення людини',
   '💬 Можна й словами: <i>Тифліс хто на зміні</i> · <i>Тифліс обід</i> · <i>Тифліс хто миє посуд</i>',
   '🤖 Будь-яке інше питання — відповість ШІ: <i>Тифліс, яке вино до хінкалі?</i> або /ask питання',
-  'Ролі я беру з порталу Тифлісу. Кого там немає — адмін призначає вручну.',
+  '🗂 Повідомлення чату я памʼятаю 90 днів — для /stats і /find. Ролі беру з порталу.',
 ].join(NL);
 
 /** «/all», «/all@TiflisBot args»; null for text, or a command addressed to another bot. */
@@ -440,6 +442,11 @@ const TEXT_ALIASES: Array<[string, string]> = [
   ['обіди', 'lunch'],
   ['яка погода', 'weather'],
   ['погода', 'weather'],
+  ['хто найбільше пише', 'stats'],
+  ['статистика', 'stats'],
+  ['топ', 'stats'],
+  ['знайди', 'find'],
+  ['пошук', 'find'],
   ['подяки', 'thanks'],
   ['нотатки', 'notes'],
   ['ролі', 'roles'],
@@ -573,10 +580,13 @@ const MENU: Record<string, MenuView> = {
       line('Тифліс подяки', 'thanks', 'топ подяк місяця'),
       '<code>#wifi</code> — показати нотатку',
       line('Тифліс нотатки', 'notes', 'усі нотатки'),
+      line('Тифліс статистика', 'stats', 'хто скільки пише (сьогодні, тиждень, місяць, усе)'),
+      '/find слово — пошук повідомлень за 90 днів (адмін)',
       '/note wifi текст · /delnote wifi — зберегти чи видалити (адмін)',
     ].join(NL),
     keyboard: [
       [{ text: '🙏 Топ подяк', callback_data: 'do:thanks' }, { text: '🗒 Нотатки', callback_data: 'do:notes' }],
+      [{ text: '📊 Хто скільки пише', callback_data: 'do:stats' }],
       [BACK],
     ],
   },
@@ -599,7 +609,7 @@ export function menuView(section: string): MenuView {
 }
 
 /** Commands a menu button may run: no arguments, nobody is called. */
-export const MENU_ACTIONS = ['today', 'lunch', 'weather', 'best', 'birthdays', 'horoscope', 'thanks', 'notes', 'roles', 'help'];
+export const MENU_ACTIONS = ['today', 'lunch', 'weather', 'stats', 'best', 'birthdays', 'horoscope', 'thanks', 'notes', 'roles', 'help'];
 
 /** «menu:fun» → { kind: 'menu', value: 'fun' }; «do:today» → { kind: 'do', value: 'today' }. */
 export function parseMenuData(data: string): { kind: 'menu' | 'do'; value: string } | null {
@@ -620,7 +630,7 @@ const KEYBOARD: Array<Array<[string, string]>> = [
   [['🏆 Найкращий', 'best'], ['🔮 Гороскоп', 'horoscope']],
   [['🎂 Днюхи', 'birthdays'], ['🙏 Топ подяк', 'thanks']],
   [['🗒 Нотатки', 'notes'], ['👥 Хто є хто', 'roles']],
-  [['🌤 Погода', 'weather'], ['📋 Усі команди', 'sections']],
+  [['🌤 Погода', 'weather'], ['📊 Статистика', 'stats'], ['📋 Усі команди', 'sections']],
 ];
 
 /**
@@ -891,3 +901,153 @@ export function mentionsWeather(text: string): boolean {
   const value = (text || '').toLowerCase();
   return WEATHER_WORDS.some((word) => value.includes(word));
 }
+
+/* ─── Chat statistics and message search (/stats, /find; owner, December 2026) ─── */
+
+/** How long messages are kept (the nightly job in the database forgets older ones). */
+export const MESSAGE_KEEP_DAYS = 90;
+export const FIND_LIMIT = 10;
+
+/** What a message is, for the statistics: only text and captions are stored. */
+// deno-lint-ignore no-explicit-any
+export function messageKind(message: any): string {
+  if (message?.text) return 'text';
+  for (const kind of ['photo', 'video', 'voice', 'video_note', 'sticker', 'animation', 'document', 'audio', 'poll', 'location', 'contact']) {
+    if (message?.[kind]) return kind;
+  }
+  return 'other';
+}
+
+// deno-lint-ignore no-explicit-any
+export function messageText(message: any): string | null {
+  const text = String(message?.text ?? message?.caption ?? '').trim();
+  return text ? text.slice(0, 4000) : null;
+}
+
+/** Whether a message is worth keeping: people's posts, not joins, leaves or pins. */
+// deno-lint-ignore no-explicit-any
+export function isStoredMessage(message: any): boolean {
+  if (!message?.from || message.from.is_bot) return false;
+  if (message.new_chat_members || message.left_chat_member || message.pinned_message || message.new_chat_title) return false;
+  return Boolean(messageText(message)) || messageKind(message) !== 'other';
+}
+
+export type StatsPeriod = { key: 'day' | 'week' | 'month' | 'all'; label: string };
+
+const PERIOD_WORDS: Array<[string[], StatsPeriod]> = [
+  [['сьогодні', 'день', 'today', 'day'], { key: 'day', label: 'сьогодні' }],
+  [['тиждень', 'тижня', 'week', '7'], { key: 'week', label: 'за 7 днів' }],
+  [['усе', 'все', 'всі', 'all', 'увесь', 'весь'], { key: 'all', label: `за ${MESSAGE_KEEP_DAYS} днів` }],
+  [['місяць', 'місяця', 'month', '30'], { key: 'month', label: 'за 30 днів' }],
+];
+
+/** «/stats тиждень» → the period; anything unknown means the last 30 days. */
+export function parseStatsPeriod(args: string): StatsPeriod {
+  const words = splitWords(args).map(bare);
+  for (const [names, period] of PERIOD_WORDS) {
+    if (words.some((word) => names.includes(word))) return period;
+  }
+  return { key: 'month', label: 'за 30 днів' };
+}
+
+/** Where the period starts: Kyiv midnight for «сьогодні», N days back otherwise, null for everything kept. */
+export function periodSince(period: StatsPeriod, now: Date, kyivMidnight: Date): Date | null {
+  if (period.key === 'day') return kyivMidnight;
+  if (period.key === 'week') return new Date(now.getTime() - 7 * 86_400_000);
+  if (period.key === 'month') return new Date(now.getTime() - 30 * 86_400_000);
+  return null;
+}
+
+const WEEKDAYS = ['', 'понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота', 'неділя'];
+
+function busiest(counts: Record<string, number>): string | null {
+  let best: string | null = null;
+  for (const [key, count] of Object.entries(counts)) {
+    if (best === null || count > (counts[best] ?? 0) || (count === counts[best] && Number(key) < Number(best))) best = key;
+  }
+  return best;
+}
+
+export type ChatStats = { total: number; people: number; top: Array<{ name: string; count: number }>; hours: Record<string, number>; weekdays: Record<string, number> };
+
+/** «/stats»: totals, the top ten writers, and when the chat is busiest. */
+export function formatStats(stats: ChatStats, period: StatsPeriod): string {
+  if (!stats.total) return `📊 ${period.key === 'day' ? 'Сьогодні в чаті ще тихо.' : `Повідомлень ${escapeHtml(period.label)} ще немає.`} Я рахую з дня, коли мене цього навчили.`;
+  const medals = ['🥇', '🥈', '🥉'];
+  const lines = stats.top.map((row, index) => `${index + 1}. ${medals[index] ?? '▫️'} ${escapeHtml(row.name)} — ${row.count}`);
+  const hour = busiest(stats.hours);
+  const day = busiest(stats.weekdays);
+  const when = [
+    hour !== null ? `найактивніше о ${hour.padStart(2, '0')}:00–${String((Number(hour) + 1) % 24).padStart(2, '0')}:00` : '',
+    day !== null && period.key !== 'day' ? `найбалакучіший день — ${WEEKDAYS[Number(day)] ?? ''}` : '',
+  ].filter(Boolean).join(', ');
+  return [
+    `📊 <b>Статистика чату · ${escapeHtml(period.label)}</b>`,
+    `Повідомлень: <b>${stats.total}</b> · людей: <b>${stats.people}</b>`,
+    '',
+    ...lines,
+    ...(when ? ['', `🕐 ${when}`] : []),
+    '',
+    '<i>/stats сьогодні · тиждень · місяць · усе</i>',
+  ].join(NL);
+}
+
+/** «/find хінкалі @olena» → the words to look for and, optionally, whose messages. */
+export function parseFindArgs(args: string): { query: string; username: string | null } {
+  let username: string | null = null;
+  const words = splitWords(args).filter((word) => {
+    if (!username && word.startsWith('@') && word.length > 1) {
+      username = word.slice(1).toLowerCase();
+      return false;
+    }
+    return true;
+  });
+  return { query: words.join(' ').trim().slice(0, 100), username };
+}
+
+/** An ILIKE pattern that matches the words literally (no wildcards from the user). */
+export function likePattern(query: string): string {
+  const slash = String.fromCharCode(92);
+  return `%${query.replaceAll(slash, slash + slash).replaceAll('%', slash + '%').replaceAll('_', slash + '_')}%`;
+}
+
+/** A link that opens the message in a supergroup (members only); null for a basic group. */
+export function messageLink(chatId: number, messageId: number): string | null {
+  const id = String(chatId);
+  return id.startsWith('-100') ? `https://t.me/c/${id.slice(4)}/${messageId}` : null;
+}
+
+export type FoundMessage = { name: string; when: string; text: string | null; kind: string; link: string | null };
+
+const KIND_LABELS: Record<string, string> = {
+  photo: '📷 фото', video: '🎬 відео', voice: '🎤 голосове', video_note: '⏺ кружечок', sticker: '🏷 стікер',
+  animation: '🎞 GIF', document: '📎 файл', audio: '🎵 аудіо', poll: '📊 опитування', location: '📍 локація', contact: '👤 контакт',
+};
+
+function snippet(text: string, query: string, size = 140): string {
+  const flat = text.split(NL).join(' ');
+  if (flat.length <= size) return flat;
+  const at = query ? flat.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  const start = at > 40 ? at - 40 : 0;
+  const piece = flat.slice(start, start + size).trim();
+  return `${start > 0 ? '…' : ''}${piece}${start + size < flat.length ? '…' : ''}`;
+}
+
+/** «/find»: the newest matches first, each with who, when and a link. */
+export function formatFind(query: string, who: string | null, rows: FoundMessage[]): string {
+  const about = [query ? `«${escapeHtml(query)}»` : '', who ? `від ${escapeHtml(who)}` : ''].filter(Boolean).join(' ');
+  if (!rows.length) return `🔎 Нічого не знайшов${about ? ` ${about}` : ''} за останні ${MESSAGE_KEEP_DAYS} днів.`;
+  const lines = rows.map((row) => {
+    const body = row.text ? escapeHtml(snippet(row.text, query)) : (KIND_LABELS[row.kind] ?? 'повідомлення');
+    const open = row.link ? ` <a href="${row.link}">↗</a>` : '';
+    return `<b>${escapeHtml(row.when)}</b> · ${escapeHtml(row.name)}${open}${NL}${body}`;
+  });
+  return [`🔎 <b>Знайшов ${about}</b> (нові зверху, до ${FIND_LIMIT}):`, '', lines.join(NL + NL)].join(NL);
+}
+
+export const FIND_USAGE = [
+  '🔎 Пошук повідомлень за останні 90 днів:',
+  '<code>/find банкет</code> — де згадували слово',
+  '<code>/find банкет @username</code> — лише від цієї людини',
+  'Відповідаю <code>/find</code> на чиєсь повідомлення — покажу останні повідомлення людини.',
+].join(NL);
