@@ -1,4 +1,7 @@
-/* Home: gold brand masthead over a day feed, on the Tiflis theme (see DESIGN.md). */
+/* Home in variant C «Преміальний вечір» (owner 2026-12-08): a dark masthead with
+   the gold wordmark and the «Вензель» lattice fading down-left, one hero card
+   with corner ticks, then outlined lists with air between them (DESIGN.md).
+   Colours come only from the --t-* tokens. */
 
 .hv3 {
   width: 100%;
@@ -7,13 +10,15 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
   color: var(--t-text);
   font-family: var(--t-font);
   font-variant-numeric: tabular-nums;
 }
 
 .hv3 h1,
+.hv3 h2,
+.hv3 h3,
 .hv3 p {
   margin: 0;
 }
@@ -34,101 +39,109 @@
   outline-offset: 2px;
 }
 
-/* Gold masthead: the brand field from the Tiflis sign. The one place gold is a background (DESIGN.md exception). */
+/* Masthead: dark ground, the gold wordmark, date and greeting. The lattice is in src/decor.css. */
 .hv3-mast {
   position: relative;
-  padding: 22px 20px 72px;
-  border-radius: 0 0 22px 22px;
-  background: var(--t-gold);
-  color: var(--t-on-gold);
+  padding: 28px 0 0;
 }
 
-.hv3-mast-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.hv3-mast img {
+.hv3-mark {
   display: block;
-  width: 150px;
+  width: 120px;
   height: auto;
 }
 
 .hv3-mast-date {
-  text-align: right;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--t-on-gold);
+  margin-top: 28px !important;
+  font-size: 14px;
+  color: var(--t-text-2);
 }
 
 .hv3-mast-date b {
-  display: block;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--t-text-2);
 }
 
 .hv3-mast .hv3-greeting {
-  margin-top: 16px;
-  font-size: clamp(23px, 6.4vw, 30px);
+  margin-top: 6px;
+  font-size: 40px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-/* Shift card overlapping the masthead */
+.hv3-lead {
+  max-width: 34ch;
+  margin-top: 12px !important;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--t-text-2);
+  text-wrap: pretty;
+}
+
+/* Hero card (C): the one card with a fill, corner ticks from src/decor.css. */
 .hv3-shift {
   position: relative;
   z-index: 1;
-  margin: -60px 6px 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--t-radius-l);
+}
+
+.hv3-hero {
+  padding: 20px 20px 16px;
   border: 1px solid var(--t-line-strong);
-  background: var(--t-surface-2);
-  overflow: hidden;
+  border-radius: var(--t-radius-l);
+  background: var(--t-surface);
 }
 
-.hv3-shift-card {
-  padding: 14px 16px 12px;
-}
-
-.hv3-shift-card.is-loading {
-  height: 84px;
+.hv3-hero.is-loading {
+  height: 196px;
   animation: hv3-pulse 1.4s ease-in-out infinite;
 }
 
-.hv3-shift-row {
+.hv3-lbl {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.hv3-shift-row strong {
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.hv3-shift-row span {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--t-gold);
-  white-space: nowrap;
-}
-
-.hv3-shift-sub {
-  margin-top: 4px !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
   font-size: 14px;
   color: var(--t-text-2);
+}
+
+.hv3-lbl b {
+  font-weight: 600;
+  color: var(--t-text);
+}
+
+.hv3-big {
+  margin-top: 10px !important;
+  font-size: clamp(40px, 13vw, 52px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--t-text);
+}
+
+.hv3-big.is-gold { color: var(--t-gold); }
+.hv3-big.is-word { font-size: clamp(34px, 11vw, 44px); }
+/* A status sentence, not a figure: smaller so long words never split. */
+.hv3-big.is-note { font-size: 32px; line-height: 1.1; overflow-wrap: normal; }
+
+.hv3-hero-sub {
+  font-size: 14px;
+  color: var(--t-text-2);
+}
+
+.hv3-rule {
+  height: 1px;
+  margin: 18px 0 14px;
+  background: var(--t-line);
 }
 
 .hv3-track {
   position: relative;
   height: 6px;
-  margin: 14px 0 6px;
+  margin-top: 18px;
   border-radius: 3px;
   background: var(--t-surface-3);
 }
@@ -150,7 +163,7 @@
   margin-left: -6px;
   border-radius: 50%;
   border: 2px solid var(--t-text-2);
-  background: var(--t-surface-2);
+  background: var(--t-surface);
 }
 
 .hv3-track-now {
@@ -163,20 +176,43 @@
   background: var(--t-gold);
 }
 
-.hv3-track-ticks {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
+/* Three counters in a row, hairlines between them. */
+.hv3-count {
+  display: grid;
+  text-align: left;
+}
+
+.hv3-count > div {
+  min-width: 0;
+  padding: 0 12px;
+  border-left: 1px solid var(--t-line);
+}
+
+.hv3-count > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.hv3-count b {
+  display: block;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.hv3-count span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
   color: var(--t-text-3);
 }
 
-/* Legend-size variant of the Shift Code Chip (DESIGN.md): breakfasts in gold tint, work in primary text. */
+/* Shift Code Chip, legend size (DESIGN.md). */
 .hv3-code {
-  display: inline-block;
+  display: inline-grid;
+  place-items: center;
   min-width: 26px;
-  margin-right: 4px;
   padding: 3px 6px;
   border-radius: 9px;
   background: var(--t-surface-3);
@@ -187,20 +223,47 @@
 }
 
 .hv3-code.is-breakfast { background: var(--t-gold-tint); color: var(--t-gold); }
+.hv3-code.is-off { color: var(--t-text-2); }
+.hv3-code.is-leave { background: var(--t-down-tint); color: var(--t-down-text); }
 
-/* Faces of today's team */
-.hv3-team {
+/* Section heading over an outline list. */
+.hv3-sec {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px 12px;
-  border-top: 1px solid var(--t-line);
-  color: var(--t-text-2);
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0 14px;
 }
 
-.hv3-team:hover {
-  background: var(--t-surface-3);
+.hv3-sec h3 {
+  font-size: 19px;
+  font-weight: 700;
 }
+
+.hv3-meta {
+  font-size: 12.5px;
+  color: var(--t-text-3);
+}
+
+/* Team: the faces and «N людей на зміні з тобою», opens today's roster. */
+button.hv3-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -6px 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--t-radius-s);
+  background: none;
+  color: var(--t-text-2);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+button.hv3-team:hover { color: var(--t-text); }
+button.hv3-team > svg { flex: none; color: var(--t-text-3); }
 
 .hv3-faces {
   display: flex;
@@ -216,16 +279,14 @@
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  border: 2px solid var(--t-surface-2);
+  border: 2px solid var(--t-ground);
   background: var(--t-surface-3);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--t-text-2);
 }
 
-.hv3-face:first-child {
-  margin-left: 0;
-}
+.hv3-face:first-child { margin-left: 0; }
 
 .hv3-face img {
   position: absolute;
@@ -240,112 +301,157 @@
   box-shadow: inset 0 0 0 1.5px var(--t-gold);
 }
 
-.hv3-team-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
+.hv3-team-text { min-width: 0; }
+
+/* Outline card and its lines (C). */
+.hv3-outline {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid var(--t-line);
+  border-radius: var(--t-radius-l);
 }
 
-/* Birthday notice */
-.hv3-bday,
-.hv3-tomorrow,
-.hv3-close.is-done {
+.hv3-line {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--t-radius-l);
-  border: 1px solid var(--t-line);
-  background: var(--t-surface);
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--t-line);
+  background: none;
+  text-align: left;
 }
 
-.hv3-bday:hover,
-.hv3-tomorrow:hover,
-.hv3-close.is-done:hover {
-  background: var(--t-surface-2);
-}
+.hv3-line:first-child { padding-top: 0; }
+.hv3-line:last-child { padding-bottom: 0; border-bottom: 0; }
 
-.hv3-bday > span:nth-child(2),
-.hv3-tomorrow > span:first-child,
-.hv3-close.is-done > span:first-child {
+.hv3-line-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  overflow-wrap: anywhere;
 }
 
-.hv3-bday strong,
-.hv3-tomorrow strong,
-.hv3-close.is-done strong {
+.hv3-line-body > b {
   font-size: 15px;
   font-weight: 600;
+  color: var(--t-text);
 }
 
-.hv3-bday small,
-.hv3-tomorrow small,
-.hv3-close.is-done small {
+.hv3-line-body > small {
+  margin-top: 3px;
   font-size: 13px;
-  color: var(--t-text-2);
+  line-height: 1.4;
+  color: var(--t-text-3);
 }
 
-.hv3-bday-icon {
+.hv3-line-ico {
   flex: none;
   width: 40px;
   height: 40px;
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: var(--t-surface-3);
+  background: var(--t-surface-2);
   color: var(--t-text-2);
 }
 
-.hv3-bday.is-today {
-  border-color: var(--t-line-strong);
-  background: var(--t-gold-wash);
-}
+.hv3-chev { flex: none; color: var(--t-text-3); }
 
-.hv3-bday.is-today .hv3-bday-icon {
+a.hv3-link:hover .hv3-line-body > b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--t-line-strong); }
+
+.hv3-link.is-bday-today .hv3-line-ico {
   background: var(--t-gold-tint);
   color: var(--t-gold);
 }
 
-.hv3-bday > svg,
-.hv3-tomorrow > svg,
-.hv3-team > svg,
-.hv3-close.is-done > svg {
+/* Timed lines: the time column, the now line in gold, past lines quieter. */
+.hv3-ev-time {
   flex: none;
-  color: var(--t-text-3);
-}
-
-/* Day pulse */
-.hv3-pulse {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  grid-auto-flow: column;
-  gap: 6px;
-}
-
-.hv3-pulse-item {
-  min-width: 0;
-  padding: 10px 6px;
-  border-radius: var(--t-radius-m);
-  border: 1px solid var(--t-line);
-  background: var(--t-surface);
-  text-align: center;
-}
-
-.hv3-pulse-item strong {
-  display: block;
-  font-size: 20px;
+  width: 52px;
+  align-self: flex-start;
+  font-size: 15px;
   font-weight: 700;
+  color: var(--t-text-2);
 }
 
-.hv3-pulse-item small {
-  font-size: 11.5px;
+.hv3-ev .hv3-line-body > b { line-height: 1.25; }
+.hv3-ev.is-now .hv3-ev-time,
+.hv3-ev.is-now .hv3-line-body > b { color: var(--t-gold); }
+.hv3-ev.is-past .hv3-ev-time,
+.hv3-ev.is-past .hv3-line-body > b { color: var(--t-text-3); font-weight: 500; }
+
+.hv3-tag {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--t-surface-3);
+  font-size: 12px;
+  color: var(--t-text-2);
+}
+
+/* Duties as check lines. */
+.hv3-task { min-height: 44px; cursor: pointer; }
+.hv3-task:disabled { cursor: progress; }
+
+.hv3-box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid var(--t-line-strong);
+  color: var(--t-text);
+}
+
+.hv3-task.is-done .hv3-box {
+  border-color: var(--t-surface-3);
+  background: var(--t-surface-3);
+  color: var(--t-text-2);
+}
+
+.hv3-task.is-done .hv3-line-body > b {
   color: var(--t-text-3);
+  text-decoration: line-through;
 }
 
+/* Day off: tips with a small tag, the seasonal badge and the «check the hours» note. */
+.hv3-tip { align-items: flex-start; }
+
+.hv3-tip-tag {
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t-text-2);
+}
+
+.hv3-season {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1px dashed var(--t-line-strong);
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--t-text-2);
+}
+
+.hv3-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--t-text-2);
+}
+
+.hv3-note svg { flex: none; margin-top: 1px; color: var(--t-text-3); }
 
 /* Close shift (after 22:00) */
 .hv3-close:not(.is-done) {
@@ -437,154 +543,6 @@
   color: var(--t-down-text);
 }
 
-/* Day feed */
-.hv3-feed {
-  display: flex;
-  flex-direction: column;
-  padding: 6px 2px 0;
-}
-
-.hv3-ev {
-  display: grid;
-  grid-template-columns: 46px 16px minmax(0, 1fr);
-  gap: 8px;
-  min-height: 50px;
-}
-
-.hv3-ev-time {
-  padding-top: 1px;
-  text-align: right;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--t-text-2);
-}
-
-.hv3-ev-rail {
-  position: relative;
-}
-
-.hv3-ev-rail::before {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--t-surface-3);
-}
-
-.hv3-ev.is-last .hv3-ev-rail::before {
-  bottom: auto;
-  height: 10px;
-}
-
-.hv3-ev-rail i {
-  position: absolute;
-  left: 2px;
-  top: 3px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--t-text-3);
-  background: var(--t-ground);
-}
-
-.hv3-ev-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 14px;
-}
-
-.hv3-ev-body > strong {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.hv3-ev-body > small {
-  font-size: 13px;
-  color: var(--t-text-3);
-}
-
-.hv3-ev.is-past .hv3-ev-time,
-.hv3-ev.is-past .hv3-ev-body > strong {
-  color: var(--t-text-3);
-}
-
-.hv3-ev.is-past .hv3-ev-rail i {
-  border-color: var(--t-surface-3);
-  background: var(--t-surface-3);
-}
-
-.hv3-ev.is-now .hv3-ev-time,
-.hv3-ev.is-now .hv3-ev-body > strong {
-  color: var(--t-gold);
-}
-
-.hv3-ev.is-now .hv3-ev-rail i {
-  border-color: var(--t-gold);
-  background: var(--t-gold);
-}
-
-.hv3-ev.is-now {
-  min-height: 36px;
-}
-
-.hv3-tag {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--t-surface-3);
-  font-size: 12px;
-  color: var(--t-text-2);
-}
-
-.hv3-tasks {
-  display: flex;
-  flex-direction: column;
-  margin-top: 2px;
-  padding: 2px 12px;
-  border-radius: var(--t-radius-m);
-  border: 1px solid var(--t-line);
-  background: var(--t-surface);
-}
-
-.hv3-task {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  font-size: 14.5px !important;
-}
-
-.hv3-task + .hv3-task {
-  border-top: 1px solid var(--t-line);
-}
-
-.hv3-box {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  border: 1.5px solid var(--t-line-strong);
-  color: var(--t-text);
-}
-
-.hv3-task.is-done .hv3-box {
-  border-color: var(--t-surface-3);
-  background: var(--t-surface-3);
-}
-
-.hv3-task.is-done > span:last-child {
-  color: var(--t-text-3);
-  text-decoration: line-through;
-}
 
 /* Alert */
 .hv3-alert {
@@ -621,109 +579,6 @@
   50% { opacity: 0.55; }
 }
 
-/* Phones: the masthead bleeds to the screen edges and replaces the shell top bar on Home. */
-@media (max-width: 980px) {
-  .app-shell[data-page='today'] .topbar {
-    display: none !important;
-  }
-
-  /* Home owns its side gutter so the masthead can cancel it exactly and reach both screen edges. */
-  .app-shell[data-page='today'] .page-content {
-    padding-top: 0 !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-  }
-
-  .hv3 {
-    --hv3-gutter-l: max(12px, env(safe-area-inset-left));
-    --hv3-gutter-r: max(12px, env(safe-area-inset-right));
-    padding: 0 var(--hv3-gutter-r) 0 var(--hv3-gutter-l);
-  }
-
-  .hv3-mast {
-    margin: 0 calc(-1 * var(--hv3-gutter-r)) 0 calc(-1 * var(--hv3-gutter-l));
-    padding: calc(18px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 72px max(20px, env(safe-area-inset-left));
-  }
-}
-
-/* Wide screens: masthead as a banner, feed beside the summary. */
-@media (min-width: 981px) {
-  .hv3 {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      'mast mast'
-      'shift feed'
-      'bday feed'
-      'pulse feed'
-      'alert feed'
-      'close feed'
-      'tomorrow feed'
-      '. feed';
-    /* The tall feed spans every left row; the last empty row absorbs its extra height
-       so the left cards stay packed at the top. */
-    grid-template-rows: repeat(7, auto) 1fr;
-    align-items: start;
-    gap: 0 24px;
-  }
-
-  /* Empty rows (no alert, no close-shift) must not add gaps, so spacing lives on the cards. */
-  .hv3 > :not(.hv3-mast, .hv3-feed) { margin-bottom: 12px; }
-
-  .hv3-mast {
-    grid-area: mast;
-    border-radius: 22px;
-    padding: 28px 32px 80px;
-  }
-
-  /* Wide masthead: the time carries the empty right side of the sign. */
-  .hv3-mast-date {
-    font-size: 15px;
-  }
-
-  .hv3-mast-date b {
-    font-size: 40px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .hv3-mast img {
-    width: 190px;
-  }
-
-  .hv3-shift { grid-area: shift; margin: -64px 0 0 24px; }
-  .hv3-bday { grid-area: bday; }
-  .hv3-pulse { grid-area: pulse; }
-  .hv3-alert { grid-area: alert; }
-  .hv3-close { grid-area: close; }
-  .hv3-tomorrow { grid-area: tomorrow; }
-  .hv3-feed { grid-area: feed; padding-top: 16px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hv3 * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-/* The team row opens today's roster in a sheet (it used to jump to the schedule). */
-button.hv3-team {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--t-line);
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-button.hv3-team:focus-visible {
-  outline: 2px solid var(--t-gold);
-  outline-offset: -2px;
-}
 
 /* ---- Today's team sheet ---- */
 .hv3-backdrop {
@@ -863,3 +718,93 @@ button.hv3-team:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .hv3-sheet { animation: none !important; transition: none !important; }
 }
+
+/* Cash already entered (after 22:00): a quiet link line. */
+.hv3-close.is-done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--t-line);
+  border-radius: var(--t-radius-l);
+}
+
+.hv3-close.is-done > span:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hv3-close.is-done strong { font-size: 15px; font-weight: 600; }
+.hv3-close.is-done small { font-size: 13px; color: var(--t-text-2); }
+.hv3-close.is-done > svg { flex: none; color: var(--t-text-3); }
+
+/* Phones: Home replaces the shell top bar; the page keeps a 20px side gutter (C). */
+@media (max-width: 980px) {
+  .app-shell[data-page='today'] .topbar {
+    display: none !important;
+  }
+
+  .app-shell[data-page='today'] .page-content {
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .hv3 {
+    padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+  }
+
+  .hv3-mast {
+    padding-top: calc(32px + env(safe-area-inset-top));
+  }
+}
+
+@media (max-width: 360px) {
+  .hv3 { padding-left: 16px; padding-right: 16px; }
+  .hv3-hero, .hv3-outline { padding-left: 14px; padding-right: 14px; }
+  .hv3-count > div { padding: 0 8px; }
+}
+
+/* Wide screens: masthead across both columns, the hero and notes on the left,
+   the timed list (or the Vinnytsia places on a day off) on the right. */
+@media (min-width: 981px) {
+  .hv3 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'mast mast'
+      'shift feed'
+      'alert feed'
+      'close feed'
+      'rest feed'
+      'notes feed'
+      '. feed';
+    grid-template-rows: repeat(6, auto) 1fr;
+    align-items: start;
+    gap: 0 32px;
+  }
+
+  .hv3 > :not(.hv3-mast, .hv3-feed) { margin-bottom: 20px; }
+
+  .hv3-mast { grid-area: mast; padding: 12px 0 28px; }
+  .hv3-mark { width: 150px; }
+  .hv3-mast .hv3-greeting { font-size: 44px; }
+  .hv3-shift { grid-area: shift; }
+  .hv3-alert { grid-area: alert; }
+  .hv3-close { grid-area: close; }
+  .hv3-notes { grid-area: notes; }
+  .hv3-rest { grid-area: rest; }
+  .hv3-feed { grid-area: feed; }
+  .hv3-feed .hv3-sec { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hv3 * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

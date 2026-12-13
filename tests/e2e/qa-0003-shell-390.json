@@ -1,0 +1,248 @@
+{
+ "page": "r-cash.html",
+ "width": 390,
+ "height": 844,
+ "steps": [
+  {
+   "do": "wait_ms",
+   "ms": 2500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Каса"
+  },
+  {
+   "do": "expect_visible",
+   "target": ".topbar-avatar"
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar-avatar",
+   "contains": "ОД"
+  },
+  {
+   "do": "expect_visible",
+   "target": "nav.mobile-nav"
+  },
+  {
+   "do": "expect_count",
+   "target": "nav.mobile-nav > a, nav.mobile-nav > button",
+   "equals": 5
+  },
+  {
+   "do": "expect_visible",
+   "target": ".mobile-nav-home .mobile-nav-home-icon"
+  },
+  {
+   "do": "shot",
+   "name": "390-cash-shell"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav a.mobile-slot-schedule"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Графік"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav a.mobile-slot-menu"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Меню"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav a.mobile-nav-home"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 2500
+  },
+  {
+   "do": "expect_visible",
+   "target": ".hv3-mast"
+  },
+  {
+   "do": "shot",
+   "name": "390-today-settled"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav .mobile-nav-more"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 900
+  },
+  {
+   "do": "expect_visible",
+   "target": "#mobile-more-sheet"
+  },
+  {
+   "do": "shot",
+   "name": "390-more-sheet"
+  },
+  {
+   "do": "press",
+   "target": "#mobile-more-sheet",
+   "key": "Escape"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 700
+  },
+  {
+   "do": "expect_hidden",
+   "target": "#mobile-more-sheet"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav .mobile-nav-more"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 900
+  },
+  {
+   "do": "expect_count",
+   "target": "#mobile-more-sheet",
+   "equals": 1
+  },
+  {
+   "do": "click",
+   "target": "#mobile-more-sheet a[href='#/records']"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Рекорди"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav .mobile-nav-more"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 900
+  },
+  {
+   "do": "click",
+   "target": "#mobile-more-sheet a[href='#/training']"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Навчання"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav .mobile-nav-more"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 900
+  },
+  {
+   "do": "click",
+   "target": "#mobile-more-sheet a[href='#/reserve']"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Резерви"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav .mobile-nav-more"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 900
+  },
+  {
+   "do": "click",
+   "target": "#mobile-more-sheet a[href='#/staff']"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Персонал"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav .mobile-nav-more"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 900
+  },
+  {
+   "do": "click",
+   "target": "#mobile-more-sheet a[href='#/duties']"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Обов"
+  },
+  {
+   "do": "click",
+   "target": "nav.mobile-nav .mobile-nav-more"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 900
+  },
+  {
+   "do": "click",
+   "target": "#mobile-more-sheet a[href='#/admin']"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 1500
+  },
+  {
+   "do": "expect_text",
+   "target": ".topbar h1",
+   "contains": "Управління"
+  },
+  {
+   "do": "shot",
+   "name": "390-admin-end"
+  }
+ ]
+}

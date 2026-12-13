@@ -1,0 +1,14 @@
+{"page": "r-cash.html", "width": 390, "height": 844, "steps": [
+ {"do": "wait_ms", "ms": 2500},
+ {"do": "press", "target": "nav.mobile-nav a.mobile-slot-schedule", "key": "Enter"},
+ {"do": "wait_ms", "ms": 1500},
+ {"do": "expect_text", "target": ".topbar h1", "contains": "Графік"},
+ {"do": "press", "target": "nav.mobile-nav .mobile-nav-more", "key": "Enter"},
+ {"do": "wait_ms", "ms": 900},
+ {"do": "expect_visible", "target": "#mobile-more-sheet"},
+ {"do": "press", "target": "#mobile-more-sheet a[href='#/staff']", "key": "Enter"},
+ {"do": "wait_ms", "ms": 1500},
+ {"do": "expect_text", "target": ".topbar h1", "contains": "Персонал"},
+ {"do": "press", "target": "nav.mobile-nav a.mobile-slot-menu", "key": "Tab"},
+ {"do": "shot", "name": "390-keyboard-focus"}
+]}

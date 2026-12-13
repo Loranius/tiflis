@@ -1,0 +1,47 @@
+{
+ "page": "r-login.html",
+ "width": 390,
+ "height": 844,
+ "steps": [
+  {
+   "do": "wait_ms",
+   "ms": 4000
+  },
+  {
+   "do": "expect_visible",
+   "target": "text=Увійти до порталу"
+  },
+  {
+   "do": "shot",
+   "name": "390-login-settled"
+  },
+  {
+   "do": "click",
+   "target": "text=Увійти до порталу"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 500
+  },
+  {
+   "do": "expect_visible",
+   "target": "input[autocomplete='username']"
+  },
+  {
+   "do": "click",
+   "target": "button[role='radio']:has-text('Реєстрація')"
+  },
+  {
+   "do": "wait_ms",
+   "ms": 600
+  },
+  {
+   "do": "expect_visible",
+   "target": "text=Надіслати заявку"
+  },
+  {
+   "do": "shot",
+   "name": "390-register"
+  }
+ ]
+}

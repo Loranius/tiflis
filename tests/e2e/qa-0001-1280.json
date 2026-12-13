@@ -1,0 +1,232 @@
+{
+ "page": "tiflis-redesign.html",
+ "width": 1280,
+ "height": 844,
+ "steps": [
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"a\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"today\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"a\"][data-s=\"today\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "a-today"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"a\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"cash\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"a\"][data-s=\"cash\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "a-cash"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"a\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"schedule\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"a\"][data-s=\"schedule\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "a-schedule"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"b\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"today\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"b\"][data-s=\"today\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "b-today"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"b\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"cash\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"b\"][data-s=\"cash\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "b-cash"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"b\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"schedule\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"b\"][data-s=\"schedule\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "b-schedule"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"c\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"today\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"c\"][data-s=\"today\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "c-today"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"c\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"cash\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"c\"][data-s=\"cash\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "c-cash"
+  },
+  {
+   "do": "click",
+   "target": "#sw-v button[data-v=\"c\"]"
+  },
+  {
+   "do": "click",
+   "target": "#sw-s button[data-s=\"schedule\"]"
+  },
+  {
+   "do": "expect_count",
+   "target": ".scr.is-on",
+   "equals": 1
+  },
+  {
+   "do": "expect_visible",
+   "target": ".scr.is-on[data-v=\"c\"][data-s=\"schedule\"]"
+  },
+  {
+   "do": "expect_visible",
+   "target": "#n-title"
+  },
+  {
+   "do": "shot",
+   "name": "c-schedule"
+  }
+ ]
+}

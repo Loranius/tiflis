@@ -30,5 +30,6 @@ export function formatDay(date: string): string {
 
 /** Any shift except Х (вихідний) and О (відпустка), and not empty. */
 export function isWorkingShift(code: string | null | undefined): boolean {
-  return Boolean(code && !['Х', 'О'].includes(code));
+  const value = code?.trim();
+  return Boolean(value && !['Х', 'О'].includes(value));
 }

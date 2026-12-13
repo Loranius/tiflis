@@ -1,0 +1,21 @@
+{"page": "r-cash.html", "width": 390, "height": 844, "steps": [
+ {"do": "wait_ms", "ms": 2500},
+ {"do": "dblclick", "target": "nav.mobile-nav .mobile-nav-more"},
+ {"do": "wait_ms", "ms": 1200},
+ {"do": "expect_count", "target": "#mobile-more-sheet", "equals": 1},
+ {"do": "expect_text", "target": ".topbar h1", "contains": "Каса"},
+ {"do": "expect_visible", "target": ".mobile-more-logout"},
+ {"do": "shot", "name": "390-dbl-sheet-still-signed-in"},
+ {"do": "press", "target": "#mobile-more-sheet", "key": "Escape"},
+ {"do": "wait_ms", "ms": 800},
+ {"do": "expect_hidden", "target": "#mobile-more-sheet"},
+ {"do": "click", "target": "nav.mobile-nav a.mobile-slot-schedule"},
+ {"do": "wait_ms", "ms": 1500},
+ {"do": "expect_text", "target": ".topbar h1", "contains": "Графік"},
+ {"do": "click", "target": "nav.mobile-nav .mobile-nav-more"},
+ {"do": "wait_ms", "ms": 900},
+ {"do": "click", "target": ".mobile-more-logout"},
+ {"do": "wait_ms", "ms": 2500},
+ {"do": "expect_visible", "target": "text=Увійти до порталу"},
+ {"do": "shot", "name": "390-after-logout"}
+]}

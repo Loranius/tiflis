@@ -1,8 +1,8 @@
-import { CalendarDays, Cake, Check, ChevronRight, RefreshCw, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { BellOff, CalendarDays, Cake, Check, ChevronRight, Gift, Info, Landmark, Moon, Phone, RefreshCw, Ticket, TreeDeciduous, Trees, Waves, X } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { m, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import charcoalWordmark from '../assets/brand/tiflis-wordmark-charcoal.png';
+import goldWordmark from '../assets/brand/tiflis-wordmark-gold.png';
 import { useAuth } from '../auth/AuthProvider';
 import { useKyivDay } from '../hooks/useKyivDay';
 import { Overlay } from '../components/Overlay';
@@ -19,14 +19,13 @@ import { CASH_SAVED_EVENT, type CashSavedDetail } from '../components/mascot/eve
 import './home-v3.css';
 import { initials, plural } from '../lib/text';
 import { isWorkingShift } from '../lib/calendar';
-
-const MLink = m.create(Link);
+import { REST_TIPS, dayOffCopy, dayOffKind, placesFor, type DayOffCopy, type DayOffKind, type Tip, type TipIcon } from '../lib/dayOff';
 
 /* ---------- motion ----------
    Home is opened many times a shift. The first visit of a session plays the
    full entrance (greeting words, a cascade of cards); later visits only get
-   the shared screen transition. The gold mast drifts slower than the page
-   when scrolling (parallax), which is skipped under «reduce motion». */
+   the shared screen transition. The dark masthead (variant C, «Преміальний
+   вечір») drifts slower than the page when scrolling, skipped under «reduce motion». */
 function riseProps(play: boolean, order: number) {
   if (!play) return {};
   return {
@@ -40,30 +39,32 @@ function Greeting({ text, play }: { text: string; play: boolean }) {
   if (!play) return <h2 className="hv3-greeting">{text}</h2>;
   return (
     <h2 className="hv3-greeting" aria-label={text}>
+      {/* The space sits between the words, not inside them, so a wrapped line starts flush left. */}
       {text.split(' ').map((word, index) => (
-        <m.span
-          key={`${word}-${index}`}
-          aria-hidden="true"
-          style={{ display: 'inline-block', whiteSpace: 'pre' }}
-          initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ ...spring.settle, delay: 0.25 + index * 0.07 }}
-        >
-          {index ? ` ${word}` : word}
-        </m.span>
+        <Fragment key={`${word}-${index}`}>
+          {index ? ' ' : null}
+          <m.span
+            aria-hidden="true"
+            style={{ display: 'inline-block' }}
+            initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ ...spring.settle, delay: 0.25 + index * 0.07 }}
+          >
+            {word}
+          </m.span>
+        </Fragment>
       ))}
     </h2>
   );
 }
 
-/** Today is someone's birthday: the cake wobbles, light sweeps the card, and
-    gold confetti bursts once per day. */
-function BirthdayToday({ children, order, play, dayKey }: { children: ReactNode; order: number; play: boolean; dayKey: string }) {
+/** Today is someone's birthday: the gift wobbles and gold confetti bursts once per day. */
+function BirthdayToday({ children, dayKey }: { children: ReactNode; dayKey: string }) {
   const burst = useFirstTime(`bday-${dayKey}`, 'day');
   return (
-    <MLink to="/staff" className="hv3-bday is-today tm-sheen" {...riseProps(play, order)}>
+    <Link to="/staff" className="hv3-line hv3-link is-bday-today">
       <m.span
-        className="hv3-bday-icon"
+        className="hv3-line-ico"
         aria-hidden="true"
         style={{ position: 'relative', overflow: 'visible' }}
         initial={burst ? { rotate: 0, scale: 0.8 } : false}
@@ -74,7 +75,7 @@ function BirthdayToday({ children, order, play, dayKey }: { children: ReactNode;
         {burst ? <GoldBurst /> : null}
       </m.span>
       {children}
-    </MLink>
+    </Link>
   );
 }
 
@@ -138,7 +139,8 @@ interface TodayCashResponse {
   entry: { cash: number | string | null; tips: number | string | null } | null;
 }
 
-type Phase = 'off' | 'before' | 'during' | 'after';
+/** 'off' = Х or О today (day-off home); 'none' = no code in today's cell. */
+type Phase = 'off' | 'none' | 'before' | 'during' | 'after';
 
 /* ---------- today's team sheet ---------- */
 
@@ -227,6 +229,8 @@ function TeamSheet({ team, meId, dateLabel, onClose }: {
 const SHIFT_END = 22 * 60;
 const NEXT_DAY_CUTOFF_HOUR = 13;
 const WEEKDAY_IN = ['у неділю', 'у понеділок', 'у вівторок', 'у середу', 'у четвер', 'у пʼятницю', 'у суботу'];
+const MONTHS_NOMINATIVE = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+const WEEKDAY_SHORT = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const MONTHS_GENITIVE = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 
 /** Shift hours confirmed by the owner: breakfasts (СН) start at 11:00, every other working code at 12:00; all end at 22:00. */
@@ -306,6 +310,15 @@ function whenLabel(days: number, todayKey: string): string {
   return `${date.getDate()} ${MONTHS_GENITIVE[date.getMonth()]}`;
 }
 
+/** Short «when» for a counter cell: «Завтра», «Ср, 16», «14 грудня». */
+function nextWhenShort(days: number, todayKey: string): string {
+  if (days <= 0) return 'Сьогодні';
+  if (days === 1) return 'Завтра';
+  const date = new Date(`${addDaysToDateKey(todayKey, days)}T12:00:00`);
+  if (days < 7) return `${WEEKDAY_SHORT[date.getDay()]}, ${date.getDate()}`;
+  return `${date.getDate()} ${MONTHS_GENITIVE[date.getMonth()]}`;
+}
+
 /** «Завтра, 11 листопада» / «У неділю, 15 листопада»; from a week out the date alone already says it. */
 function birthdayWhen(days: number, todayKey: string): string {
   const when = whenLabel(days, todayKey).replace(/^у /, 'У ');
@@ -330,10 +343,9 @@ export function DashboardPage() {
   const intro = useFirstTime('home-intro');
   const reduceMotion = useReducedMotion();
   const { scrollY } = useScroll();
-  const mastY = useTransform(scrollY, [0, 260], [0, 78]);
-  const mastFade = useTransform(scrollY, [0, 220], [1, 0.2]);
-  const mastScale = useTransform(scrollY, [0, 260], [1, 0.94]);
-  const parallax = reduceMotion ? undefined : { y: mastY, opacity: mastFade, scale: mastScale, transformOrigin: '0 0' };
+  const mastY = useTransform(scrollY, [0, 260], [0, 60]);
+  const mastFade = useTransform(scrollY, [0, 220], [1, 0.25]);
+  const parallax = reduceMotion ? undefined : { y: mastY, opacity: mastFade };
   const tomorrowKey = useMemo(() => addDaysToDateKey(todayKey, 1), [todayKey]);
   const [now, setNow] = useState(() => new Date());
   const clock = kyivClock(now);
@@ -405,8 +417,10 @@ export function DashboardPage() {
   }, [schedule, todayKey]);
   const myCode = codeByUserToday.get(meId) || '';
   const working = isWorkingShift(myCode);
+  // Х (вихідний) and О (відпустка) switch Home into the day-off mode; an empty cell does not.
+  const offKind = schedule ? dayOffKind(myCode) : null;
   const start = working ? shiftStart(myCode) : 0;
-  const phase: Phase = !working ? 'off' : clock.minutes < start ? 'before' : clock.minutes < SHIFT_END ? 'during' : 'after';
+  const phase: Phase = offKind ? 'off' : !working ? 'none' : clock.minutes < start ? 'before' : clock.minutes < SHIFT_END ? 'during' : 'after';
 
   const nextShift = useMemo(() => {
     if (!schedule) return null;
@@ -490,57 +504,169 @@ export function DashboardPage() {
   const firstName = rawFirstName ? vocative(rawFirstName) : 'колего';
   const dateLabel = capitalize(new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', weekday: 'long', day: 'numeric', month: 'long' }).format(now));
   const zoneText = zones.length ? zones.join(' · ') : null;
+  const offCopy = offKind ? dayOffCopy(offKind, firstName) : null;
+  const greeting = birthday.mine
+    ? `З днем народження, ${firstName}!`
+    : offCopy ? offCopy.title : `${greetingFor(clock.hour)}, ${firstName}`;
+
+  /* the day as a list of timed lines (C: «Вечір») */
+  const timeline = working ? [
+    ...reservationList.map((item) => {
+      const at = timeToMinutes(item.time);
+      const tables = [item.tableLabel, ...item.mergedTables].filter(Boolean);
+      return {
+        at,
+        key: `r-${item.id}`,
+        kind: 'reservation' as const,
+        node: (
+          <FeedLine key={`r-${item.id}`} time={item.time.slice(0, 5)} past={clock.minutes >= at + item.durationMinutes} title={`${tables.length > 1 ? 'Столи' : 'Стіл'} ${tables.join(' + ')} · ${item.guests} ${guestWord(item.guests)}`}>
+            {item.note || item.menuNote ? <small>{[item.note, item.menuNote].filter(Boolean).join(' · ')}</small> : <small>Резерв{item.guestName ? ` на імʼя ${item.guestName}` : ''}</small>}
+            {item.status === 'occupied' ? <span className="hv3-tag">гості вже за столом</span> : null}
+          </FeedLine>
+        ),
+      };
+    }),
+    ...zoneBookings.map((booking) => {
+      const at = timeToMinutes(booking.booked_time);
+      const place = booking.slot > 0 ? `Кабінка ${booking.slot}` : daily?.zones.find((zone) => zone.key === booking.zone_key)?.title || 'Банкет';
+      const key = `b-${booking.zone_key}-${booking.slot}`;
+      return {
+        at,
+        key,
+        kind: 'booking' as const,
+        node: (
+          <FeedLine key={key} time={booking.booked_time.slice(0, 5)} past={clock.minutes >= at + 120} title={`${place} · ${booking.guests} ${booking.guests % 10 === 1 && booking.guests % 100 !== 11 ? 'дорослий' : 'дорослих'}${booking.children ? ` · ${booking.children} ${childWord(booking.children)}` : ''}`}>
+            <small>{[booking.guest_name, booking.has_menu ? 'з меню' : 'без меню', booking.fully_paid ? 'перерахунок, оплачено повністю' : typeof booking.advance === 'number' ? `аванс ${booking.advance.toLocaleString('uk-UA')} ₴` : null].filter(Boolean).join(' · ')}</small>
+          </FeedLine>
+        ),
+      };
+    }),
+  ].sort((left, right) => left.at - right.at) : [];
+  const nextEvent = timeline.find((item) => item.at > clock.minutes) || null;
+  const nowHint = nextEvent
+    ? `До ${nextEvent.kind === 'reservation' ? (timeline.some((item) => item.kind === 'reservation' && item.at <= clock.minutes) ? 'наступного' : 'першого') + ' резерву' : 'банкету'} ${duration(nextEvent.at - clock.minutes)}`
+    : `До кінця зміни ${duration(SHIFT_END - clock.minutes)}`;
+
+  const counts: { value: string; label: string }[] = isWaiter
+    ? [
+      { value: String(reservationList.length), label: reservationWord(reservationList.length) },
+      { value: String(guests), label: guestWord(guests) },
+      { value: myTasks.length ? `${doneCount}/${myTasks.length}` : '—', label: 'обовʼязки' },
+    ]
+    : [
+      { value: myTasks.length ? `${doneCount}/${myTasks.length}` : '—', label: 'обовʼязки' },
+      { value: String(team.length), label: 'на зміні' },
+    ];
+
+  const teamButton = team.length ? (
+    <button type="button" className="hv3-team" onClick={() => setTeamOpen(true)} aria-haspopup="dialog">
+      <span className="hv3-faces" aria-hidden="true">
+        {team.slice(0, 3).map((person) => (
+          <span key={person.id} className={`hv3-face${person.id === meId ? ' is-me' : ''}`}>
+            <span>{initials(person.name) || '—'}</span>
+            {person.avatar ? <img src={person.avatar} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} /> : null}
+          </span>
+        ))}
+      </span>
+      <span className="hv3-team-text">
+        {working ? `${colleagues} ${peopleWord(colleagues)} на зміні з тобою` : `${team.length} ${peopleWord(team.length)} на зміні`}
+      </span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </button>
+  ) : null;
+
+  const birthdayLine = birthday.days === 0 && birthday.people.length ? (
+    <BirthdayToday dayKey={todayKey}>
+      <span className="hv3-line-body">
+        <b>{birthdayWhen(birthday.days, todayKey)} — день народження</b>
+        <small>{birthday.people.join(', ')}</small>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="hv3-chev" />
+    </BirthdayToday>
+  ) : birthday.days !== null && birthday.people.length ? (
+    <Link to="/staff" className="hv3-line hv3-link">
+      <span className="hv3-line-ico" aria-hidden="true"><Gift size={20} /></span>
+      <span className="hv3-line-body">
+        <b>{birthdayWhen(birthday.days, todayKey)} — день народження</b>
+        <small>{birthday.people.join(', ')}</small>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="hv3-chev" />
+    </Link>
+  ) : null;
+
+  const tomorrowLine = tomorrowPlan?.publication && (tomorrowTasks.length || tomorrowZones.length) ? (
+    <Link to="/duties" className="hv3-line hv3-link">
+      <span className="hv3-line-ico" aria-hidden="true"><CalendarDays size={20} /></span>
+      <span className="hv3-line-body">
+        <b>Завтра{tomorrowZones.length ? ` · ${tomorrowZones.join(' · ')}` : ''}</b>
+        <small>{tomorrowTasks.length ? `${tomorrowTasks.length} ${taskWord(tomorrowTasks.length)} вже розподілено` : 'Зону вже призначено'}</small>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="hv3-chev" />
+    </Link>
+  ) : null;
+
+  const pending = myTasks.length - doneCount;
+  const taskLines = working ? (
+    myTasks.length ? myTasks.map((task) => (
+      <button key={task.id} type="button" className={`hv3-line hv3-task${task.status === 'done' ? ' is-done' : ''}`} onClick={() => void toggleTask(task)} disabled={savingTask === task.id} role="checkbox" aria-checked={task.status === 'done'}>
+        <span className="hv3-box" aria-hidden="true">{savingTask === task.id ? <RefreshCw size={12} className="hv3-spin" /> : task.status === 'done' ? <Check size={13} /> : null}</span>
+        <span className="hv3-line-body">
+          <b>{titleOf(task)}</b>
+          <small>{task.status === 'done' ? 'Виконано' : pending > 1 ? `Ще ${pending} з ${myTasks.length} обовʼязків` : 'Останній обовʼязок'}</small>
+        </span>
+      </button>
+    )) : (
+      <div className="hv3-line">
+        <span className="hv3-line-ico" aria-hidden="true"><Check size={18} /></span>
+        <span className="hv3-line-body">
+          <b>{daily?.publication ? 'Особистих обовʼязків немає' : 'Обовʼязки ще не розподілено'}</b>
+          <small>{daily?.publication ? 'Розподіл на сьогодні опубліковано' : 'Адміністратор опублікує розподіл перед зміною'}</small>
+        </span>
+      </div>
+    )
+  ) : null;
+
+  const month = Number(todayKey.slice(5, 7));
 
   return (
-    <div className="hv3">
+    <div className={`hv3${offKind ? ' is-off' : ''}`}>
       <header className="hv3-mast">
         <m.div className="hv3-mast-inner" style={parallax}>
-          <div className="hv3-mast-row">
-            <m.img
-              src={charcoalWordmark}
-              alt="Tiflis restaurant"
-              width={150}
-              height={95}
-              initial={intro ? { clipPath: 'inset(0 100% 0 0)', filter: 'blur(4px)' } : false}
-              animate={{ clipPath: 'inset(0 0% 0 0)', filter: 'blur(0px)' }}
-              transition={{ duration: 0.95, ease: [0.77, 0, 0.175, 1], delay: 0.05 }}
-            />
-            <m.p className="hv3-mast-date" {...riseProps(intro, 1)}>{dateLabel}<b>{hhmm(clock.minutes)}</b></m.p>
-          </div>
-          <Greeting play={intro} text={birthday.mine ? `З днем народження, ${firstName}!` : `${greetingFor(clock.hour)}, ${firstName}`} />
+          <m.img
+            className="hv3-mark"
+            src={goldWordmark}
+            alt="Tiflis restaurant"
+            width={150}
+            height={96}
+            initial={intro ? { clipPath: 'inset(0 100% 0 0)', filter: 'blur(4px)' } : false}
+            animate={{ clipPath: 'inset(0 0% 0 0)', filter: 'blur(0px)', transitionEnd: { clipPath: 'none', filter: 'none' } }}
+            transition={{ duration: 0.95, ease: [0.77, 0, 0.175, 1], delay: 0.05 }}
+          />
+          <m.p className="hv3-mast-date" {...riseProps(intro, 1)}>{dateLabel} · <b>{hhmm(clock.minutes)}</b></m.p>
+          <Greeting play={intro} text={greeting} />
+          {offCopy ? <m.p className="hv3-lead" {...riseProps(intro, 2)}>{offCopy.lead}</m.p> : null}
         </m.div>
       </header>
 
-      <m.section className="hv3-shift" {...riseProps(intro, 2)}>
-        <ShiftSummary
-          phase={phase}
-          code={myCode}
-          start={start}
-          nowMinutes={clock.minutes}
-          zoneText={zoneText}
-          nextShift={nextShift}
-          todayKey={todayKey}
-          loading={loading && !schedule}
-          marks={reservationList.map((item) => timeToMinutes(item.time))}
-          cashPending={canCash && !todayCash?.entry}
-        />
-        {team.length ? (
-          <button type="button" className="hv3-team" onClick={() => setTeamOpen(true)} aria-haspopup="dialog">
-            <span className="hv3-faces" aria-hidden="true">
-              {team.slice(0, 5).map((person) => (
-                <span key={person.id} className={`hv3-face${person.id === meId ? ' is-me' : ''}`}>
-                  <span>{initials(person.name) || '—'}</span>
-                  {person.avatar ? <img src={person.avatar} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} /> : null}
-                </span>
-              ))}
-              {team.length > 5 ? <span className="hv3-face is-more">+{team.length - 5}</span> : null}
-            </span>
-            <span className="hv3-team-text">
-              {working ? `Сьогодні з тобою ${colleagues} ${peopleWord(colleagues)}` : `Сьогодні працюють ${team.length} ${peopleWord(team.length)}`}
-            </span>
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-        ) : null}
+      <m.section className="hv3-shift" aria-label={offKind ? 'Сьогодні' : 'Моя зміна'} {...riseProps(intro, 2)}>
+        {offKind && offCopy ? (
+          <DayOffHero copy={offCopy} nextShift={nextShift} todayKey={todayKey} kind={offKind} tomorrowZones={tomorrowZones} />
+        ) : (
+          <ShiftHero
+            phase={phase}
+            code={myCode}
+            start={start}
+            nowMinutes={clock.minutes}
+            zoneText={zoneText}
+            nextShift={nextShift}
+            todayKey={todayKey}
+            loading={loading && !schedule}
+            unavailable={!schedule}
+            marks={reservationList.map((item) => timeToMinutes(item.time))}
+            cashPending={canCash && !todayCash?.entry}
+            counts={counts}
+          />
+        )}
       </m.section>
 
       {teamOpen ? (
@@ -554,34 +680,6 @@ export function DashboardPage() {
         </Overlay>
       ) : null}
 
-      {birthday.days === 0 && birthday.people.length ? (
-        <BirthdayToday order={3} play={intro} dayKey={todayKey}>
-          <span>
-            <strong>{birthdayWhen(birthday.days, todayKey)} — день народження</strong>
-            <small>{birthday.people.join(', ')}</small>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </BirthdayToday>
-      ) : birthday.days !== null && birthday.people.length ? (
-        <MLink to="/staff" className="hv3-bday" {...riseProps(intro, 3)}>
-          <span className="hv3-bday-icon" aria-hidden="true"><Cake size={20} /></span>
-          <span>
-            <strong>{birthdayWhen(birthday.days, todayKey)} — день народження</strong>
-            <small>{birthday.people.join(', ')}</small>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </MLink>
-      ) : null}
-
-      {working || myTasks.length || reservationList.length ? (
-        <m.div className="hv3-pulse" role="list" {...riseProps(intro, 4)}>
-          {isWaiter ? <Pulse label={reservationWord(reservationList.length)} value={String(reservationList.length)} /> : null}
-          {isWaiter ? <Pulse label={guestWord(guests)} value={String(guests)} /> : null}
-          <Pulse label="обовʼязки" value={myTasks.length ? `${doneCount}/${myTasks.length}` : '—'} />
-          <Pulse label="на зміні" value={String(team.length)} />
-        </m.div>
-      ) : null}
-
       {failed.length ? (
         <div className="hv3-alert" role="alert">
           <span>Не вдалося завантажити: {failed.join(', ')}.</span>
@@ -593,78 +691,78 @@ export function DashboardPage() {
         <CloseShift todayKey={todayKey} cash={todayCash} onSaved={setTodayCash} />
       ) : null}
 
-      {working ? (
-        <m.section className="hv3-feed" aria-label="Мій день" {...riseProps(intro, 5)}>
-          <FeedItem time={hhmm(start)} past={clock.minutes >= start} title={phase === 'before' ? 'Початок зміни · підготовка' : 'Початок зміни'}>
-            {myTasks.length ? (
-              <div className="hv3-tasks">
-                {myTasks.map((task) => (
-                  <button key={task.id} type="button" className={`hv3-task${task.status === 'done' ? ' is-done' : ''}`} onClick={() => void toggleTask(task)} disabled={savingTask === task.id} role="checkbox" aria-checked={task.status === 'done'}>
-                    <span className="hv3-box" aria-hidden="true">{savingTask === task.id ? <RefreshCw size={12} className="hv3-spin" /> : task.status === 'done' ? <Check size={13} /> : null}</span>
-                    <span>{titleOf(task)}</span>
-                  </button>
-                ))}
+      {offKind ? (
+        <>
+          <m.section className="hv3-feed hv3-places" aria-labelledby="hv3-places-title" {...riseProps(intro, 3)}>
+            <div className="hv3-sec"><h3 id="hv3-places-title">Куди піти у Вінниці</h3><span className="hv3-meta">{MONTHS_NOMINATIVE[month - 1]}</span></div>
+            <div className="hv3-outline">
+              {placesFor(month).map((place) => <TipLine key={place.name} tip={place} />)}
+              <p className="hv3-note">
+                <Info size={16} aria-hidden="true" />
+                <span>Години роботи змінюються, тож перед виходом перевір графік на сайті місця чи в афіші.</span>
+              </p>
+            </div>
+          </m.section>
+          <m.section className="hv3-rest" aria-labelledby="hv3-rest-title" {...riseProps(intro, 4)}>
+            <div className="hv3-sec"><h3 id="hv3-rest-title">Або просто відпочинь</h3></div>
+            <div className="hv3-outline">
+              {REST_TIPS.map((tip) => <TipLine key={tip.name} tip={tip} />)}
+            </div>
+          </m.section>
+          {birthdayLine ? <m.div className="hv3-outline hv3-notes" {...riseProps(intro, 5)}>{birthdayLine}</m.div> : null}
+        </>
+      ) : (
+        <>
+          {working || teamButton ? (
+            <m.section className="hv3-feed" aria-labelledby="hv3-feed-title" {...riseProps(intro, 3)}>
+              <div className="hv3-sec">
+                <h3 id="hv3-feed-title">{working ? (clock.hour >= 17 || phase === 'after' ? 'Вечір' : 'День') : 'Сьогодні в залі'}</h3>
+                {teamButton}
               </div>
-            ) : (
-              <small>{daily?.publication ? 'Особистих обовʼязків немає' : 'Розподіл обовʼязків ще не опубліковано'}</small>
-            )}
-          </FeedItem>
+              {working ? (
+                <div className="hv3-outline">
+                  <FeedLine time={hhmm(start)} past={clock.minutes >= start} title={phase === 'before' ? 'Початок зміни · підготовка' : 'Початок зміни'}>
+                    <small>{myCode} {hhmm(start)}–{hhmm(SHIFT_END)}{zoneText ? ` · ${zoneText}` : ''}</small>
+                  </FeedLine>
+                  {[
+                    ...timeline.map((item) => ({ at: item.at, node: item.node })),
+                    ...(phase === 'during' ? [{ at: clock.minutes + 0.5, node: <FeedLine key="now" time={hhmm(clock.minutes)} now title="Зараз"><small>{nowHint}</small></FeedLine> }] : []),
+                  ].sort((left, right) => left.at - right.at).map((item) => item.node)}
+                  <FeedLine time={hhmm(SHIFT_END)} past={phase === 'after'} title="Кінець зміни">
+                    <small>{canCash ? (phase !== 'after' ? 'Внеси касу й чайові' : todayCash?.entry ? 'Касу внесено' : 'Внеси касу за сьогодні') : 'Гарного вечора'}</small>
+                  </FeedLine>
+                </div>
+              ) : null}
+            </m.section>
+          ) : null}
 
-          {[
-            ...reservationList.map((item) => {
-              const at = timeToMinutes(item.time);
-              const tables = [item.tableLabel, ...item.mergedTables].filter(Boolean);
-              return {
-                at,
-                key: `r-${item.id}`,
-                node: (
-                  <FeedItem key={`r-${item.id}`} time={item.time.slice(0, 5)} past={clock.minutes >= at + item.durationMinutes} title={`${tables.length > 1 ? 'Столи' : 'Стіл'} ${tables.join(' + ')} · ${item.guests} ${guestWord(item.guests)}`}>
-                    {item.note || item.menuNote ? <small>{[item.note, item.menuNote].filter(Boolean).join(' · ')}</small> : null}
-                    {item.status === 'occupied' ? <span className="hv3-tag">гості вже за столом</span> : null}
-                  </FeedItem>
-                ),
-              };
-            }),
-            ...zoneBookings.map((booking) => {
-              const at = timeToMinutes(booking.booked_time);
-              const place = booking.slot > 0 ? `Кабінка ${booking.slot}` : daily?.zones.find((zone) => zone.key === booking.zone_key)?.title || 'Банкет';
-              const key = `b-${booking.zone_key}-${booking.slot}`;
-              return {
-                at,
-                key,
-                node: (
-                  <FeedItem key={key} time={booking.booked_time.slice(0, 5)} past={clock.minutes >= at + 120} title={`${place} · ${booking.guests} ${booking.guests % 10 === 1 && booking.guests % 100 !== 11 ? 'дорослий' : 'дорослих'}${booking.children ? ` · ${booking.children} ${childWord(booking.children)}` : ''}`}>
-                    <small>{[booking.guest_name, booking.has_menu ? 'з меню' : 'без меню', booking.fully_paid ? 'перерахунок, оплачено повністю' : typeof booking.advance === 'number' ? `аванс ${booking.advance.toLocaleString('uk-UA')} ₴` : null].filter(Boolean).join(' · ')}</small>
-                  </FeedItem>
-                ),
-              };
-            }),
-            ...(phase === 'during' ? [{ at: clock.minutes + 0.5, key: 'now', node: <NowMarker key="now" minutes={clock.minutes} /> }] : []),
-          ].sort((left, right) => left.at - right.at).map((item) => item.node)}
-
-          <FeedItem time={hhmm(SHIFT_END)} past={phase === 'after'} title="Кінець зміни" last>
-            <small>{canCash ? (phase !== 'after' ? 'Після 22:00 — внесення каси' : todayCash?.entry ? 'Касу внесено' : 'Внеси касу за сьогодні') : 'Гарного вечора'}</small>
-          </FeedItem>
-        </m.section>
-      ) : null}
-
-      {tomorrowPlan?.publication && (tomorrowTasks.length || tomorrowZones.length) ? (
-        <MLink to="/duties" className="hv3-tomorrow" {...riseProps(intro, 6)}>
-          <span>
-            <strong>Завтра{tomorrowZones.length ? ` · ${tomorrowZones.join(' · ')}` : ''}</strong>
-            <small>{tomorrowTasks.length ? `${tomorrowTasks.length} ${taskWord(tomorrowTasks.length)} вже розподілено` : 'Зону вже призначено'}</small>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </MLink>
-      ) : null}
+          {taskLines || birthdayLine || tomorrowLine ? (
+            <m.div className="hv3-outline hv3-notes" {...riseProps(intro, 4)}>
+              {taskLines}
+              {birthdayLine}
+              {tomorrowLine}
+            </m.div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
 
 /* ---------- pieces ---------- */
 
-function ShiftSummary({
-  phase, code, start, nowMinutes, zoneText, nextShift, todayKey, loading, marks, cashPending,
+function Counts({ items }: { items: { value: string; label: string }[] }) {
+  return (
+    <div className="hv3-count" role="list" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {items.map((item) => (
+        <div key={item.label} role="listitem"><b>{item.value}</b><span>{item.label}</span></div>
+      ))}
+    </div>
+  );
+}
+
+function ShiftHero({
+  phase, code, start, nowMinutes, zoneText, nextShift, todayKey, loading, unavailable, marks, cashPending, counts,
 }: {
   phase: Phase;
   code: string;
@@ -674,17 +772,33 @@ function ShiftSummary({
   nextShift: { date: string; shift: string | null } | null;
   todayKey: string;
   loading: boolean;
+  /** The month's schedule did not load: say so instead of «no shift». */
+  unavailable: boolean;
   marks: number[];
   cashPending: boolean;
+  counts: { value: string; label: string }[];
 }) {
-  if (loading) return <div className="hv3-shift-card is-loading" aria-label="Завантажуємо зміну" />;
+  if (loading) return <div className="hv3-hero is-loading" aria-label="Завантажуємо зміну" />;
 
-  if (phase === 'off') {
+  if (unavailable) {
+    return (
+      <div className="hv3-hero">
+        <p className="hv3-lbl"><b>Сьогодні</b> · зміну не видно</p>
+        <p className="hv3-big is-word is-note">Графік не завантажився</p>
+        <div className="hv3-rule" />
+        <p className="hv3-hero-sub">Спробуй оновити трохи згодом або відкрий графік</p>
+      </div>
+    );
+  }
+
+  if (phase === 'none' || phase === 'off') {
     const days = nextShift ? Math.round((Date.parse(`${nextShift.date}T12:00:00Z`) - Date.parse(`${todayKey}T12:00:00Z`)) / 86_400_000) : null;
     return (
-      <div className="hv3-shift-card">
-        <div className="hv3-shift-row"><strong>Сьогодні вихідний</strong></div>
-        <p className="hv3-shift-sub">
+      <div className="hv3-hero">
+        <p className="hv3-lbl"><b>Сьогодні</b> · у графіку зміни немає</p>
+        <p className="hv3-big is-word">Без зміни</p>
+        <div className="hv3-rule" />
+        <p className="hv3-hero-sub">
           {nextShift && days !== null
             ? `Наступна зміна ${whenLabel(days, todayKey).toLowerCase()} о ${hhmm(shiftStart(nextShift.shift || ''))}`
             : 'Наступну зміну ще не поставили в графік'}
@@ -695,12 +809,18 @@ function ShiftSummary({
 
   const span = SHIFT_END - start;
   const progress = Math.min(1, Math.max(0, (nowMinutes - start) / span));
-  const headline = phase === 'before' ? `Зміна о ${hhmm(start)}` : phase === 'during' ? `Зміна до ${hhmm(SHIFT_END)}` : 'Зміну завершено';
-  const aside = phase === 'before' ? `через ${duration(start - nowMinutes)}` : phase === 'during' ? `ще ${duration(SHIFT_END - nowMinutes)}` : cashPending ? 'чекає на касу' : '';
+  const where = [code, zoneText].filter(Boolean).join(', ');
+  const label = phase === 'before'
+    ? <><b>Зміна о {hhmm(start)}</b> · {where} · до початку</>
+    : phase === 'during'
+      ? <><b>Зміна до {hhmm(SHIFT_END)}</b> · {where}</>
+      : <><b>Зміну завершено</b> · {where}</>;
+  const big = phase === 'before' ? duration(start - nowMinutes) : phase === 'during' ? duration(SHIFT_END - nowMinutes) : cashPending ? 'Чекає на касу' : 'Гарного вечора';
 
   return (
-    <div className="hv3-shift-card">
-      <div className="hv3-shift-row"><strong>{headline}</strong>{aside ? <span>{aside}</span> : null}</div>
+    <div className="hv3-hero">
+      <p className="hv3-lbl">{label}</p>
+      <p className={`hv3-big${phase === 'after' ? ' is-word' : ' is-gold'}`}>{big}</p>
       <div className="hv3-track" aria-hidden="true">
         <m.span
           className="hv3-track-fill"
@@ -722,36 +842,69 @@ function ShiftSummary({
           />
         ) : null}
       </div>
-      <div className="hv3-track-ticks"><span><b className={`hv3-code${code.startsWith('СН') ? ' is-breakfast' : ''}`}>{code}</b> {hhmm(start)}–{hhmm(SHIFT_END)}</span>{zoneText ? <span>{zoneText}</span> : null}</div>
+      <div className="hv3-rule" />
+      <Counts items={counts} />
     </div>
   );
 }
 
-function FeedItem({ time, title, past, last = false, children }: { time: string; title: string; past: boolean; last?: boolean; children?: ReactNode }) {
+/** Day off (Х) or leave (О): what today is and when work comes back. */
+function DayOffHero({ copy, kind, nextShift, todayKey, tomorrowZones }: {
+  copy: DayOffCopy;
+  kind: DayOffKind;
+  nextShift: { date: string; shift: string | null } | null;
+  todayKey: string;
+  tomorrowZones: string[];
+}) {
+  const days = nextShift ? Math.round((Date.parse(`${nextShift.date}T12:00:00Z`) - Date.parse(`${todayKey}T12:00:00Z`)) / 86_400_000) : null;
+  const items = nextShift && days !== null
+    ? [
+      { value: nextWhenShort(days, todayKey), label: kind === 'leave' ? 'перша зміна після' : 'наступна зміна' },
+      { value: hhmm(shiftStart(nextShift.shift || '')), label: `початок, ${nextShift.shift || 'Р'}` },
+      ...(days === 1 && tomorrowZones.length ? [{ value: tomorrowZones.join(' · '), label: 'зона на завтра' }] : []),
+    ]
+    : [];
   return (
-    <div className={`hv3-ev${past ? ' is-past' : ''}${last ? ' is-last' : ''}`}>
+    <div className="hv3-hero">
+      <p className="hv3-lbl"><b>Сьогодні</b> <span className={`hv3-code ${kind === 'leave' ? 'is-leave' : 'is-off'}`}>{copy.code}</span> {copy.word}</p>
+      <p className="hv3-big is-word">{copy.big}</p>
+      <div className="hv3-rule" />
+      {items.length ? <Counts items={items} /> : <p className="hv3-hero-sub">Наступну зміну ще не поставили в графік</p>}
+    </div>
+  );
+}
+
+const TIP_ICONS: Record<TipIcon, typeof Trees> = {
+  park: Trees,
+  theatre: Ticket,
+  museum: Landmark,
+  walk: TreeDeciduous,
+  water: Waves,
+  sleep: Moon,
+  quiet: BellOff,
+  call: Phone,
+};
+
+function TipLine({ tip }: { tip: Tip }) {
+  const Icon = TIP_ICONS[tip.icon];
+  return (
+    <div className={`hv3-line hv3-tip${tip.season ? ' is-seasonal' : ''}`}>
+      <span className="hv3-line-ico" aria-hidden="true"><Icon size={20} /></span>
+      <span className="hv3-line-body">
+        {tip.tag ? <span className="hv3-tip-tag">{tip.tag}</span> : null}
+        <b>{tip.name}</b>
+        <small>{tip.note}</small>
+        {tip.season ? <span className="hv3-season">{tip.season}</span> : null}
+      </span>
+    </div>
+  );
+}
+
+function FeedLine({ time, title, past = false, now = false, children }: { time: string; title: string; past?: boolean; now?: boolean; children?: ReactNode }) {
+  return (
+    <div className={`hv3-line hv3-ev${past ? ' is-past' : ''}${now ? ' is-now' : ''}`}>
       <span className="hv3-ev-time">{time}</span>
-      <span className="hv3-ev-rail" aria-hidden="true"><i /></span>
-      <div className="hv3-ev-body"><strong>{title}</strong>{children}</div>
-    </div>
-  );
-}
-
-function NowMarker({ minutes }: { minutes: number }) {
-  return (
-    <div className="hv3-ev is-now">
-      <span className="hv3-ev-time">{hhmm(minutes)}</span>
-      <span className="hv3-ev-rail" aria-hidden="true"><i /></span>
-      <div className="hv3-ev-body"><strong>Зараз</strong></div>
-    </div>
-  );
-}
-
-function Pulse({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="hv3-pulse-item" role="listitem">
-      <strong>{value}</strong>
-      <small>{label}</small>
+      <span className="hv3-line-body"><b>{title}</b>{children}</span>
     </div>
   );
 }
