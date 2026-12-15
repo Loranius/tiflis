@@ -140,6 +140,14 @@ test('zodiac from the portal field or the birthday', () => {
   assert.equal(zodiacSign('щось', 'abc'), null);
 });
 
+test('best waiter line never doubles the full stop of an abbreviated name', () => {
+  for (const seed of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l']) {
+    const text = formatBest('Ірина С.', seed);
+    assert.match(text, /Ірина С\./);
+    assert.doesNotMatch(text, /\.<\/b>\./, `seed ${seed}: ${text}`);
+  }
+});
+
 test('friendly empty answers, escaping and no money', () => {
   assert.match(formatBest(null), /нікого|немає/i);
   assert.match(formatBest('Ді<ма'), /Ді&lt;ма/);

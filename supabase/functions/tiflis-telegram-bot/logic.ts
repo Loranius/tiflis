@@ -282,7 +282,10 @@ const BEST_LINES = [
 
 export function formatBest(name: string | null, seed = ''): string {
   if (!name) return '🏆 Сьогодні в графіку немає офіціантів. Нікого нагороджувати — корону ховаю до завтра.';
-  return (dailyPick(BEST_LINES, seed) ?? BEST_LINES[0] as string).replace('{name}', `<b>${escapeHtml(name)}</b>`);
+  const line = dailyPick(BEST_LINES, seed) ?? BEST_LINES[0] as string;
+  // «Ірина С.» already ends the sentence: drop the line's own full stop after it.
+  const template = name.trim().endsWith('.') ? line.replace('{name}.', '{name}') : line;
+  return template.replace('{name}', `<b>${escapeHtml(name)}</b>`);
 }
 
 export const MONTHS_NOMINATIVE = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
