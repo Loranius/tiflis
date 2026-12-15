@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Catalog cover — poster & flyer design</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root { --night: #101a2e; --gold: #e3b04b; --cream: #f3ead8; --blue: #3c5a8a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1600px; height: 1200px; overflow: hidden; background: var(--night); color: var(--cream);
+         font-family: 'Space Grotesk', sans-serif; position: relative; }
+  .glow { position: absolute; right: -120px; top: 80px; width: 980px; height: 980px; border-radius: 50%;
+          background: radial-gradient(circle, rgba(60,90,138,.55) 0%, rgba(16,26,46,0) 68%); }
+  .text { position: absolute; left: 96px; top: 120px; width: 600px; }
+  .kicker { font-size: 24px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-family: 'Anton', sans-serif; font-weight: 400; text-transform: uppercase; line-height: .9;
+       font-size: 150px; margin-top: 36px; }
+  h1 span { color: var(--gold); }
+  ul { list-style: none; margin-top: 56px; border-top: 2px solid var(--gold); }
+  li { font-size: 34px; padding: 22px 0; border-bottom: 1px solid rgba(243,234,216,.18); display: flex; gap: 22px; }
+  li b { color: var(--gold); font-weight: 600; min-width: 48px; }
+  .poster { position: absolute; right: 110px; top: 90px; height: 1000px; transform: rotate(3deg); border: 14px solid var(--cream);
+            box-shadow: 0 40px 80px rgba(0,0,0,.55); }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="text">
+    <div class="kicker">Graphic design</div>
+    <h1>Event<br>posters <span>&amp;</span><br>flyers</h1>
+    <ul>
+      <li><b>01</b>Print-ready PDF + PNG</li>
+      <li><b>02</b>Instagram &amp; story sizes</li>
+      <li><b>03</b>Delivery in 2–3 days</li>
+    </ul>
+  </div>
+  <img class="poster" src="out/flyer@2x.png" alt="Winter Jazz Night poster (concept)">
+</body>
+</html>
