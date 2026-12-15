@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Winter Jazz Night — Flyer (concept)</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root { --night: #101a2e; --gold: #e3b04b; --cream: #f3ead8; --blue: #3c5a8a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1080px; height: 1528px; background: var(--night); color: var(--cream); font-family: 'Space Grotesk', sans-serif; }
+  .poster { position: relative; width: 1080px; height: 1528px; overflow: hidden; padding: 80px; }
+  /* big moon behind the type */
+  .moon { position: absolute; width: 760px; height: 760px; border-radius: 50%; right: -180px; top: 120px;
+          background: radial-gradient(circle at 38% 36%, #f6dfa6 0%, #e3b04b 46%, #b37f22 100%); }
+  .moon::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+          background: repeating-radial-gradient(circle at 70% 70%, transparent 0 22px, rgba(16,26,46,.08) 22px 24px); }
+  .snow { position: absolute; inset: 0; }
+  .top { position: relative; display: flex; justify-content: space-between; font-size: 22px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+  h1 { position: relative; font-family: 'Anton', sans-serif; font-weight: 400; text-transform: uppercase; line-height: .86; margin-top: 110px; }
+  h1 .l1 { display: block; font-size: 250px; color: var(--cream); }
+  h1 .l2 { display: block; font-size: 380px; color: var(--night); -webkit-text-stroke: 3px var(--cream); margin-left: -8px; }
+  h1 .l3 { display: block; font-size: 250px; color: var(--gold); }
+    .lineup { position: relative; margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 2px solid var(--gold); padding-top: 26px; }
+  .lineup div { font-family: 'Fraunces', serif; font-weight: 600; font-size: 34px; line-height: 1.1; }
+  .lineup small { display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 400; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); margin-top: 8px; }
+  .info { position: absolute; left: 80px; right: 80px; bottom: 80px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .date { font-family: 'Anton', sans-serif; font-size: 120px; line-height: .9; color: var(--cream); }
+  .date span { color: var(--gold); }
+  .meta { text-align: right; font-size: 24px; line-height: 1.6; }
+  .meta b { font-weight: 600; color: var(--gold); }
+  .ticket { display: inline-block; margin-top: 14px; padding: 14px 28px; background: var(--gold); color: var(--night); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 22px; }
+</style>
+</head>
+<body>
+<div class="poster">
+  <div class="moon"></div>
+  <svg class="snow" viewBox="0 0 1080 1528" aria-hidden="true">
+    <g fill="#f3ead8" opacity=".55">
+      <circle cx="120" cy="300" r="3"/><circle cx="260" cy="520" r="2"/><circle cx="420" cy="230" r="2.5"/>
+      <circle cx="560" cy="640" r="2"/><circle cx="90" cy="820" r="2.5"/><circle cx="340" cy="980" r="2"/>
+      <circle cx="980" cy="1040" r="3"/><circle cx="760" cy="1180" r="2"/><circle cx="200" cy="1120" r="2"/>
+      <circle cx="640" cy="120" r="2"/><circle cx="880" cy="980" r="2.5"/><circle cx="480" cy="1240" r="2"/>
+    </g>
+  </svg>
+
+  <div class="top"><span>The Blue Cellar presents</span><span>Vol. 04</span></div>
+
+  <h1><span class="l1">Winter</span><span class="l2">Jazz</span><span class="l3">Night</span></h1>
+
+  <div class="lineup">
+    <div>Olena Moroz Trio<small>Piano · Vocals</small></div>
+    <div>The Night Shift<small>Hard bop quintet</small></div>
+    <div>Jam Session<small>Bring your horn</small></div>
+  </div>
+
+  <div class="info">
+    <div class="date">20<span>.</span>12<br><span>20:00</span></div>
+    <div class="meta">
+      The Blue Cellar · 14 Market Square<br>
+      Doors <b>19:00</b> · Show <b>20:00</b><br>
+      <span class="ticket">Tickets €15 · bluecellar.example</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

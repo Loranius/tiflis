@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "cormorant garamond",
+        "files": [
+          "freelance/portfolio/menu.html"
+        ],
+        "createdAt": "2026-12-15T16:52:53.093Z",
+        "reason": "Portfolio concepts for fictional third-party clients, not the tiflis brand; DESIGN.md does not apply"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "jost",
+        "files": [
+          "freelance/portfolio/menu.html"
+        ],
+        "createdAt": "2026-12-15T16:52:53.106Z",
+        "reason": "Portfolio concepts for fictional third-party clients, not the tiflis brand; DESIGN.md does not apply"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "space grotesk",
+        "files": [
+          "freelance/portfolio/flyer.html"
+        ],
+        "createdAt": "2026-12-15T16:52:53.119Z",
+        "reason": "Portfolio concepts for fictional third-party clients, not the tiflis brand; DESIGN.md does not apply"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "anton",
+        "files": [
+          "freelance/portfolio/flyer.html"
+        ],
+        "createdAt": "2026-12-15T16:52:53.132Z",
+        "reason": "Portfolio concepts for fictional third-party clients, not the tiflis brand; DESIGN.md does not apply"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "fraunces",
+        "files": [
+          "freelance/portfolio/flyer.html"
+        ],
+        "createdAt": "2026-12-15T16:52:53.146Z",
+        "reason": "Portfolio concepts for fictional third-party clients, not the tiflis brand; DESIGN.md does not apply"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "space grotesk",
+        "files": [
+          "freelance/portfolio/social.html"
+        ],
+        "createdAt": "2026-12-15T16:52:53.162Z",
+        "reason": "Portfolio concepts for fictional third-party clients, not the tiflis brand; DESIGN.md does not apply"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "fraunces",
+        "files": [
+          "freelance/portfolio/social.html"
+        ],
+        "createdAt": "2026-12-15T16:52:53.175Z",
+        "reason": "Portfolio concepts for fictional third-party clients, not the tiflis brand; DESIGN.md does not apply"
+      }
+    ]
+  }
+}
