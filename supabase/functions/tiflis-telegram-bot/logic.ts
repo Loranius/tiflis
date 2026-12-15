@@ -21,6 +21,8 @@ export interface Member {
 
 /** A line break, kept out of string literals (no escapes in this file). */
 export const NL = String.fromCharCode(10);
+/** A zero-width space: the text of a mention nobody sees. */
+export const ZWSP = String.fromCharCode(0x200b);
 
 export const ROLE_LABELS: Record<RoleKey, string> = {
   waiter: 'офіціант',
@@ -155,7 +157,7 @@ export function mentionHtml(member: Member): string {
  * text, so a zero-width space keeps the call to one short line (owner, December 2026).
  */
 export function silentMention(member: Member): string {
-  return `<a href="tg://user?id=${member.tgId}">​</a>`;
+  return `<a href="tg://user?id=${member.tgId}">${ZWSP}</a>`;
 }
 
 /**
