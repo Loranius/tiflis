@@ -5,12 +5,12 @@ import {
   AI_SYSTEM_PROMPT,
   AI_USAGE,
   aiQuotaMessage,
-  chunk,
   cleanAiAnswer,
   COMMANDS,
   dailyPick,
   type Department,
   displayName,
+  formatCall,
   formatChance,
   formatChoice,
   menuView,
@@ -62,7 +62,6 @@ import {
   inDepartment,
   isWorkingShift,
   type Member,
-  mentionHtml,
   normalizeRole,
   parseCommand,
   parseRoleArg,
@@ -323,17 +322,15 @@ async function isPortalAdmin(db: Db, userId: number): Promise<boolean> {
 
 /* ─── Commands ─── */
 
-async function callDepartment(db: Db, chatId: number, department: Department, caller: string, replyTo: number) {
-  const members = (await chatMembers(db, chatId)).filter((member) => inDepartment(member, department));
+async function callDepartment(db: Db, chatId: number, department: Department, caller: string, reason: string, replyTo: number, callerId: number) {
+  // The caller is not pinged by their own call.
+  const members = (await chatMembers(db, chatId)).filter((member) => inDepartment(member, department) && member.tgId !== callerId);
   if (!members.length) {
     await send(chatId, department === "all" ? "Я ще нікого тут не знаю. Напишіть щось у чат — і я запам'ятаю." : "Тут поки нікого з цього відділу. Адмін може призначити ролі командою /role.", replyTo);
     return;
   }
-  const parts = chunk(members.map(mentionHtml), MENTIONS_PER_MESSAGE);
-  for (const [index, part] of parts.entries()) {
-    const head = index === 0 ? `📣 <b>${escapeHtml(caller)}</b> ${CALL_TITLES[department]}!${NL}${NL}` : "";
-    await send(chatId, head + part.join(" "), index === 0 ? replyTo : undefined);
-  }
+  const parts = formatCall(caller, CALL_TITLES[department], reason, members, MENTIONS_PER_MESSAGE);
+  for (const [index, text] of parts.entries()) await send(chatId, text, index === 0 ? replyTo : undefined);
 }
 
 async function today(db: Db): Promise<Array<{ name: string; shift: string; department: string; roles: RoleKey[] }>> {
@@ -919,7 +916,7 @@ async function onMessage(db: Db, message: Update) {
 
   const caller = message.from.first_name || "Хтось";
   const department = DEPARTMENT_COMMANDS[parsed.command];
-  if (department) return await callDepartment(db, chat.id, department, caller, replyTo);
+  if (department) return await callDepartment(db, chat.id, department, caller, parsed.args, replyTo, message.from.id);
   switch (parsed.command) {
     case "start":
     case "menu":

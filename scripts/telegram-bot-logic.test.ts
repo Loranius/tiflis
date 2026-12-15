@@ -55,7 +55,9 @@ import {
   horoscope,
   inDepartment,
   isWorkingShift,
+  formatCall,
   mentionHtml,
+  silentMention,
   parseCommand,
   parseRoleArg,
   rolesOf,
@@ -99,6 +101,21 @@ test('mentions escape names and fall back to text mentions', () => {
   assert.equal(mentionHtml({ ...plain, firstName: '' }), '<a href="tg://user?id=42">Учасник</a>');
   assert.equal(chunk([1, 2, 3, 4, 5], 2).length, 3);
   assert.deepEqual(chunk([], 40), []);
+});
+
+test('a call to everyone is one short line with invisible mentions', () => {
+  const people: Member[] = [1, 2, 3].map((tgId) => ({ tgId, username: tgId === 2 ? 'anya' : null, firstName: 'X', lastName: null, manualRole: null, portal: null }));
+  assert.equal(silentMention(people[1] as Member), '<a href="tg://user?id=2">\u200b</a>');
+  const [one, ...rest] = formatCall('Ді<ма>', 'кличе всіх', '', people, 40);
+  assert.equal(rest.length, 0);
+  assert.ok((one as string).startsWith('📣 <b>Ді&lt;ма&gt;</b> кличе всіх! 👥 3<a href="tg://user?id=1">'));
+  assert.ok(!(one as string).includes('@anya'), 'nobody is spelled out');
+  assert.equal((one as string).split('tg://user?id=').length - 1, 3);
+  assert.ok(formatCall('Діма', 'кличе всіх', ' на збори! ', people, 40)[0]?.startsWith('📣 <b>Діма</b> кличе всіх: на збори! 👥 3'));
+  const parts = formatCall('Діма', 'кличе всіх', '', people, 2);
+  assert.equal(parts.length, 2);
+  assert.ok(parts[1]?.startsWith('📣 ще<a'));
+  assert.deepEqual(formatCall('Діма', 'кличе всіх', '', [], 40), []);
 });
 
 test('daily picks and horoscopes are stable and empty-safe', () => {
