@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="cover.css"><style>
+.chat { position: absolute; left: 500px; top: 60px; width: 640px; height: 790px; overflow: hidden; }
+.chat iframe { width: 1600px; height: 1200px; border: 0; transform: scale(.705) translate(-345px,-80px); transform-origin: top left; }
+.head h1 { max-width: 400px; font-size: 40px; }
+.list { position: absolute; left: 64px; top: 380px; width: 380px; list-style: none; }
+.list li { font-size: 19px; padding: 12px 0; border-bottom: 1px solid rgba(238,241,245,.12); color: #d6dce4; }
+.list b { color: #e3b04b; font-weight: 500; }
+</style></head><body>
+<div class="head"><div class="kicker">Telegram bot</div><h1>Team bot connected to the staff database</h1>
+<div class="chips" style="max-width:420px"><span>Webhook</span><span>Supabase Edge Function</span><span>Scheduled reminders</span></div></div>
+<ul class="list">
+<li><b>/today</b> — who is on shift, from the schedule</li>
+<li><b>/lunch</b> — today's set lunch from the menu</li>
+<li><b>Reminders</b> — birthdays, breakfasts</li>
+<li><b>/stats · /find</b> — chat stats, admin search</li>
+<li><b>Roles</b> synced from the portal</li></ul>
+<div class="chat"><iframe src="telegram-chat.html"></iframe></div>
+</body></html>
