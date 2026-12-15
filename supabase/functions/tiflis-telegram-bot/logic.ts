@@ -21,6 +21,8 @@ export interface Member {
 
 /** A line break, kept out of string literals (no escapes in this file). */
 export const NL = String.fromCharCode(10);
+/** A zero-width space: the text of a mention nobody sees. */
+export const ZWSP = String.fromCharCode(0x200b);
 
 export const ROLE_LABELS: Record<RoleKey, string> = {
   waiter: 'офіціант',
@@ -69,7 +71,7 @@ export const HELP_TEXT = [
   '<b>Робоче</b>',
   '/today — хто сьогодні на зміні',
   '/lunch — комплексний обід · /weather — погода у Вінниці',
-  '/all — покликати всіх у чаті',
+  '/all або <i>Тифліс всі</i> — покликати всіх одним рядком (можна з причиною: <i>Тифліс всі на збори</i>)',
   '/poll Питання | Так | Ні — опитування (видно, хто як відповів)',
   '',
   '<b>Команда</b>',
@@ -148,6 +150,26 @@ export function displayName(member: Member): string {
 export function mentionHtml(member: Member): string {
   if (member.username) return `@${member.username}`;
   return `<a href="tg://user?id=${member.tgId}">${escapeHtml(displayName(member))}</a>`;
+}
+
+/**
+ * A mention nobody sees: Telegram notifies by the `tg://user` link, not by its
+ * text, so a zero-width space keeps the call to one short line (owner, December 2026).
+ */
+export function silentMention(member: Member): string {
+  return `<a href="tg://user?id=${member.tgId}">${ZWSP}</a>`;
+}
+
+/**
+ * «Тифліс всі» / «/all»: one visible line per message, everyone pinged invisibly.
+ * `reason` is what follows the command («Тифліс всі на збори!»). Mentions go in
+ * parts of `perMessage`; the parts after the first say only «ще».
+ */
+export function formatCall(caller: string, title: string, reason: string, members: Member[], perMessage: number): string[] {
+  const why = (reason || '').trim();
+  const head = `📣 <b>${escapeHtml(caller)}</b> ${title}${why ? `: ${escapeHtml(why)}` : '!'} 👥 ${members.length}`;
+  return chunk(members.map(silentMention), perMessage)
+    .map((part, index) => (index === 0 ? head : '📣 ще') + part.join(''));
 }
 
 export function chunk<T>(items: T[], size: number): T[][] {
