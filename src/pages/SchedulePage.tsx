@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Paintbrush,
@@ -521,11 +522,17 @@ export function SchedulePage() {
       ) : null}
 
       {data ? (
-        <div className="sv3-legend" aria-label="Коди змін">
-          {shiftDefinitions.filter((item) => item.code).map((item) => (
-            <span key={item.code}><b className={`sv3-code tone-${item.tone}`}>{item.code}</b>{item.label}</span>
-          ))}
-        </div>
+        <details className="sv3-legend">
+          <summary>
+            <span>Що означають позначки</span>
+            <ChevronDown size={18} className="sv3-legend-chev" aria-hidden="true" />
+          </summary>
+          <div className="sv3-legend-list" aria-label="Коди змін">
+            {shiftDefinitions.filter((item) => item.code).map((item) => (
+              <span key={item.code}><b className={`sv3-code tone-${item.tone}`}>{item.code}</b>{item.label}</span>
+            ))}
+          </div>
+        </details>
       ) : null}
 
       {brush !== null && scope === 'team' ? (
