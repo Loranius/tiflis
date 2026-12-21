@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
 import { m } from 'motion/react';
+import { cashTopBarPercent } from '../lib/cashTopBar';
 import { SegThumb, spring } from '../lib/motion';
 import { initials } from '../lib/text';
 
@@ -90,6 +91,22 @@ function Avatar({ row }: { row: CashTopRow }) {
       {row.avatar ? (
         <img src={row.avatar} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
       ) : null}
+    </span>
+  );
+}
+
+function LeaderBar({ row }: { row: CashTopRow }) {
+  const percent = cashTopBarPercent(row.relative);
+  if (percent === null) return null;
+  const label = row.rank === 1 ? 'Лідер періоду' : `Близько ${Math.round(percent)}% від каси лідера`;
+  return (
+    <span className="cv3-bar" role="img" aria-label={label} title={label}>
+      <m.span
+        className="cv3-bar-fill"
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: percent / 100 }}
+        transition={spring.settle}
+      />
     </span>
   );
 }
@@ -194,6 +211,7 @@ export function CashTopList({
                     <span className="cv3-person">
                       <strong>{displayName(row)}{row.mine ? <em>Ти</em> : null}</strong>
                       <small>{roleLabel(row)}</small>
+                      <LeaderBar row={row} />
                     </span>
                     <Movement value={rankMovement(row)} />
                   </m.li>
@@ -201,7 +219,7 @@ export function CashTopList({
               })}
             </ol>
           )}
-          <p className="cv3-privacy">Видно лише місця й рух. Суми інших працівників не показуються.</p>
+          <p className="cv3-privacy">Видно місця, рух і приблизний відрив від лідера. Суми інших працівників не показуються.</p>
         </section>
       </div>
     </div>
