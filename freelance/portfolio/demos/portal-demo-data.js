@@ -6,7 +6,7 @@ const staff = [
   ['10','Денис Кравець','admin'], ['11','Віра Остапчук','waiter'], ['12','Роман Зінченко','runner'],
 ].map(([id,name,role]) => ({ id, name, role, role2: null, avatar: null }));
 const WT=[{code:'',label:'Не призначено',tone:'neutral'},{code:'Р',label:'Робоча',tone:'work'},{code:'Х',label:'Вихідний',tone:'off'},{code:'О',label:'Відпустка',tone:'leave'},{code:'СН',label:'Сніданки',tone:'breakfast'},{code:'Б',label:'Бар',tone:'bar'},{code:'С',label:'Сомельє',tone:'neutral'},{code:'Р/Б',label:'Робоча + бар',tone:'mixed'},{code:'СН/Б',label:'Сніданки + бар',tone:'mixed'},{code:'С/Р',label:'Сомельє + робоча',tone:'mixed'},{code:'С/Б',label:'Сомельє + бар',tone:'mixed'}];
-const DT=[{code:'',label:'Не призначено',tone:'neutral'},{code:'Р',label:'Робоча',tone:'work'},{code:'Х',label:'Вихідний',tone:'off'},{code:'О',label:'Відпустка',tone:'leave'},{code:'Д',label:'Позначка Д',tone:'neutral'}];
+const DT=[{code:'',label:'Не призначено',tone:'neutral'},{code:'Р',label:'Робоча',tone:'work'},{code:'Х',label:'Вихідний',tone:'off'},{code:'О',label:'Відпустка',tone:'leave'}];
 const PW=['Р','Р','Х','Р','СН','Х','Р','Р/Б','Х','Х','Р','СН','Р','Х'];
 const PD=['Р','Р','Х','Р','Р','Х','Х','Р','Р','Х','Р','Р','Х','Х'];
 function entries(month) {
