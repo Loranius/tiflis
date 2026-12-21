@@ -11,7 +11,6 @@ import {
   Lock,
   LogOut,
   MessageSquarePlus,
-  MoreHorizontal,
   PartyPopper,
   UtensilsCrossed,
   Settings,
@@ -31,6 +30,8 @@ import {
   useState,
 } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavGlyph } from './NavGlyph';
+import type { NavGlyphKey } from '../lib/navGlyphData';
 import { AnimatePresence, m, useReducedMotion, type PanInfo } from 'motion/react';
 import { playDialogEnter, spring, useFirstTime } from '../lib/motion';
 import { useAuth } from '../auth/AuthProvider';
@@ -57,6 +58,13 @@ const icons: Record<PageKey, LucideIcon> = {
   duties: ClipboardCheck,
   handover: MessageSquarePlus,
   admin: Settings,
+};
+
+/** Pages whose bottom-bar tab is drawn with the bar's own glyphs. */
+const BAR_GLYPHS: Partial<Record<PageKey, NavGlyphKey>> = {
+  schedule: 'schedule',
+  cash: 'cash',
+  menu: 'menu',
 };
 
 const roleNames: Record<string, string> = {
@@ -104,7 +112,6 @@ function MobilePageLink({
   /** Set on a day off for a closed work tab: the lock and its spoken name. */
   lockedAs?: string | null;
 }) {
-  const Icon = icons[pageKey];
   return (
     <NavLink
       to={pages[pageKey].path}
@@ -123,10 +130,10 @@ function MobilePageLink({
           {isActive && !home ? <NavPill /> : null}
           {home ? (
             <div className="mobile-nav-home-icon" aria-hidden="true">
-              <Icon size={23} strokeWidth={2} />
+              <NavGlyph name="today" size={23} strokeWidth={1.9} filled={isActive} />
             </div>
           ) : (
-            <NavIcon pageKey={pageKey} size={20} strokeWidth={1.9} lockedAs={lockedAs} />
+            <NavIcon pageKey={pageKey} size={22} strokeWidth={1.9} lockedAs={lockedAs} filled={isActive} />
           )}
           <span>{pages[pageKey].shortTitle}</span>
         </>
@@ -140,12 +147,17 @@ function MobilePageLink({
  * a named image («закрито на вихідний»), and the link itself is announced as
  * «Каса, закрито на вихідний» (its aria-label), so a screen reader hears it.
  */
-function NavIcon({ pageKey, size, strokeWidth, lockedAs }: { pageKey: PageKey; size: number; strokeWidth: number; lockedAs: string | null }) {
+function NavIcon({ pageKey, size, strokeWidth, lockedAs, filled = false }: { pageKey: PageKey; size: number; strokeWidth: number; lockedAs: string | null; filled?: boolean }) {
   const Icon = icons[pageKey];
-  if (!lockedAs) return <Icon size={size} strokeWidth={strokeWidth} />;
+  // The bottom bar's own family (NavGlyph); a stand-in tab for another role keeps Lucide at its old size.
+  const glyph = BAR_GLYPHS[pageKey];
+  const drawn = glyph
+    ? <NavGlyph name={glyph} size={size} strokeWidth={strokeWidth} filled={filled} />
+    : <Icon size={20} strokeWidth={strokeWidth} />;
+  if (!lockedAs) return drawn;
   return (
     <span className="nav-ico">
-      <Icon size={size} strokeWidth={strokeWidth} />
+      {drawn}
       <span className="nav-lock" role="img" aria-label={lockedAs.slice(lockedAs.indexOf(', ') + 2)}><Lock size={10} strokeWidth={2.4} aria-hidden="true" /></span>
     </span>
   );
@@ -471,7 +483,7 @@ export const AppShell = memo(function AppShell() {
             aria-controls="mobile-more-sheet"
           >
             {moreContainsActive || moreOpen ? <NavPill /> : null}
-            <MoreHorizontal size={21} strokeWidth={1.9} />
+            <NavGlyph name="more" size={22} />
             <span>Ще</span>
           </button>
         ) : null}
