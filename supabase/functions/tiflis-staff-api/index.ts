@@ -431,7 +431,9 @@ Deno.serve(async (req: Request) => {
         ig: parsed.instagram,
         birthday: parsed.birthday,
         credo: parsed.credo,
-        role: parsed.role,
+        // The form shows the sysadmin as "admin"; users.role holds their real
+        // job (e.g. waiter, which puts them in the cash top), so keep it.
+        role: targetId === "sysadmin" ? current.role : parsed.role,
         role2: parsed.role2,
         display_role: parsed.displayRole,
         trainee_days: parsed.traineeDays,

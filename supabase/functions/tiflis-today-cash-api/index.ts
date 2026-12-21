@@ -257,7 +257,8 @@ Deno.serve(async (req: Request) => {
         date,
         cash,
         tips,
-        first_cash: existingResult.data?.first_cash ?? cash,
+        // A first save with cash 0 (tips only) must not freeze first_cash at 0.
+        first_cash: numberOf(existingResult.data?.first_cash) > 0 ? existingResult.data?.first_cash : cash,
       }, { onConflict: "user_id,date" })
       .select("id,user_id,date,cash,tips,first_cash")
       .single();

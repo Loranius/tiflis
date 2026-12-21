@@ -276,7 +276,7 @@ function deriveAutomaticRecords(cashRows: RecordCashRow[], scheduleRows: RecordS
   const monthlyCash = new Map<string, number>();
   const halfCash = new Map<string, number>();
   for (const row of cashRows) {
-    const amount = Math.max(0, numberOf(row.first_cash ?? row.cash));
+    const amount = Math.max(0, firstCashOr(row.first_cash, row.cash));
     if (amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || row.date > today) continue;
     const month = row.date.slice(0, 7);
     const day = Number(row.date.slice(8, 10));
@@ -360,6 +360,13 @@ async function loadAllPages<T>(
     if (page.length < HISTORY_PAGE_SIZE) break;
   }
   return rows;
+}
+
+/* The cash top ranks the first cash entered for a day. A first save with
+   cash 0 (tips only) used to store first_cash = 0 for good; treat 0 as unset. */
+function firstCashOr(stored: number | string | null | undefined, fallback: number | string | null | undefined): number {
+  const first = numberOf(stored);
+  return first > 0 ? first : numberOf(fallback);
 }
 
 function parseMonth(value: unknown): { month: string; start: string; end: string } | null {
@@ -820,7 +827,9 @@ Deno.serve(async (req: Request) => {
       const [cashResult, extrasResult, leaderboardCashResult, ratingsResult, commentsResult] = await Promise.all([
         serviceClient.from("cash").select("id,user_id,date,cash,tips,first_cash").eq("user_id", viewStaff.id).gte("date", range.start).lt("date", range.end).order("date", { ascending: true }),
         serviceClient.from("extra_wages").select("id,user_id,date,amount,description").eq("user_id", viewStaff.id).gte("date", range.start).lt("date", range.end).order("date", { ascending: true }),
-        serviceClient.from("cash").select("id,user_id,date,cash,tips,first_cash").gte("date", leaderboardStart).lt("date", leaderboardEnd).order("date", { ascending: true }),
+        // Paged: a year of the whole team's cash is past PostgREST's 1000-row cap.
+        loadAllPages<CashRow>((from, to) => serviceClient.from("cash").select("id,user_id,date,cash,tips,first_cash").gte("date", leaderboardStart).lt("date", leaderboardEnd).order("date", { ascending: true }).order("id", { ascending: true }).range(from, to))
+          .then((data) => ({ data, error: null }), (error: unknown) => ({ data: null, error })),
         serviceClient.from("ratings").select("user_id,score"),
         serviceClient.from("rating_comments").select("id,user_id,author,delta,comment,text,created_at").order("created_at", { ascending: false }).limit(200),
       ]);
@@ -839,10 +848,12 @@ Deno.serve(async (req: Request) => {
       const adminView = isAdmin(profile);
       const cashStaffIds = new Set(cashStaff.map((staff) => staff.id));
       const staffName = (staff: LegacyStaff) => staff.display_name || staff.login;
-      const rankedCashValue = (row: CashRow) => Math.max(0, numberOf(row.first_cash ?? row.cash));
-      const relativeValue = (total: number, maxTotal: number, mine: boolean): number => {
+      const rankedCashValue = (row: CashRow) => Math.max(0, firstCashOr(row.first_cash, row.cash));
+      const relativeValue = (total: number, maxTotal: number): number => {
         const exactRelative = maxTotal > 0 ? Math.round((total / maxTotal) * 1000) / 10 : 0;
-        return adminView || mine
+        // Own share is rounded too: with the exact own total beside an exact
+        // share, the leader's cash (and so everyone's) could be worked out.
+        return adminView
           ? exactRelative
           : Math.max(0, Math.min(100, Math.round(exactRelative / 5) * 5));
       };
@@ -875,11 +886,10 @@ Deno.serve(async (req: Request) => {
         const snapshotMax = snapshot[0]?.total ?? 0;
 
         snapshot.forEach(({ staff, total }, index) => {
-          const mine = staff.id === profile.legacy_user_id;
           const timeline = timelineByUser.get(staff.id) ?? {};
           timeline[date] = {
             rank: index + 1,
-            progress: relativeValue(total, snapshotMax, mine),
+            progress: relativeValue(total, snapshotMax),
           };
           timelineByUser.set(staff.id, timeline);
         });
@@ -897,7 +907,7 @@ Deno.serve(async (req: Request) => {
           name: staffName(staff),
           rank: index + 1,
           total: adminView || mine ? Math.round(total * 100) / 100 : null,
-          relative: relativeValue(total, maxTotal, mine),
+          relative: relativeValue(total, maxTotal),
           mine,
           avatar: staff.avatar,
           role: normalizeRole(staff.role),
@@ -985,7 +995,7 @@ Deno.serve(async (req: Request) => {
           date,
           cash,
           tips,
-          first_cash: existingFirstCash ?? cash,
+          first_cash: numberOf(existingFirstCash) > 0 ? existingFirstCash : cash,
         }, { onConflict: "user_id,date" });
         if (error) throw error;
       }
