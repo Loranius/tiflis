@@ -18,7 +18,7 @@ test('dayOffKind: Х is a day off, О is leave, working and empty codes are not 
   assert.equal(dayOffKind('Х'), 'off');
   assert.equal(dayOffKind('О'), 'leave');
   assert.equal(dayOffKind(' Х '), 'off');
-  for (const code of ['Р', 'СН', 'СН/Б', 'Д', 'С/Б']) assert.equal(dayOffKind(code), null, code);
+  for (const code of ['Р', 'СН', 'СН/Б', 'С/Б']) assert.equal(dayOffKind(code), null, code);
   for (const code of ['', '   ', null, undefined]) assert.equal(dayOffKind(code), null, String(code));
 });
 

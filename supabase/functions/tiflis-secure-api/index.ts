@@ -11,7 +11,7 @@ const TELEGRAM_ACTIONS = new Set(["send_personal", "broadcast"]);
 const SCHEDULE_ACTIONS = new Set(["schedule_bootstrap", "schedule_upsert"]);
 const CASH_ACTIONS = new Set(["cash_bootstrap", "cash_save_day", "cash_delete_day", "rating_update"]);
 const RECORDS_ACTIONS = new Set(["records_bootstrap", "records_leaderboard_get", "records_save_manual", "records_delete_manual"]);
-const ALLOWED_SHIFT_CODES = new Set(["", "Р", "Х", "О", "СН", "Б", "С", "Р/Б", "СН/Б", "С/Р", "С/Б", "Д"]);
+const ALLOWED_SHIFT_CODES = new Set(["", "Р", "Х", "О", "СН", "Б", "С", "Р/Б", "СН/Б", "С/Р", "С/Б"]);
 // Bar and sommelier codes: only for a waiter whose second role is the bar.
 const BAR_ONLY_SHIFT_CODES = new Set(["Б", "С", "Р/Б", "СН/Б", "С/Р", "С/Б"]);
 const OWN_SCHEDULE_ROLES = new Set(["waiter", "bar", "barman", "bartender", "cook", "chef", "hostess"]);
@@ -40,7 +40,6 @@ const DEFAULT_SHIFT_TYPES = [
   { code: "Р", label: "Робоча", tone: "work" },
   { code: "Х", label: "Вихідний", tone: "off" },
   { code: "О", label: "Відпустка", tone: "leave" },
-  { code: "Д", label: "Позначка Д", tone: "neutral" },
 ];
 
 type StaffProfile = {

@@ -23,7 +23,7 @@ import './schedule-v3.css';
 import { SegThumb } from '../lib/motion';
 import { dateForDay, formatDay, isWorkingShift, moveMonth, parseMonth } from '../lib/calendar';
 
-type ShiftCode = '' | 'Р' | 'Х' | 'О' | 'СН' | 'Б' | 'С' | 'Р/Б' | 'СН/Б' | 'С/Р' | 'С/Б' | 'Д';
+type ShiftCode = '' | 'Р' | 'Х' | 'О' | 'СН' | 'Б' | 'С' | 'Р/Б' | 'СН/Б' | 'С/Р' | 'С/Б';
 
 /* Bar and sommelier codes belong only to a waiter whose second role is the
    bar (today: one person). Everyone else in the waiter palette gets Р · СН ·

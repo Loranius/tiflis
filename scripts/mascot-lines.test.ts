@@ -31,7 +31,7 @@ test('judgeCash tiers in hryvnias (owner, November 2026)', () => {
 });
 
 test('shift counting', () => {
-  assert.equal(countWorkDays(['Р', 'Х', 'О', '', null, 'СН', 'С/Б', 'Д']), 4);
+  assert.equal(countWorkDays(['Р', 'Х', 'О', '', null, 'СН', 'С/Б']), 3);
   assert.equal(shiftVerdict(8), 'lazy');
   assert.equal(shiftVerdict(9), 'normal');
   assert.equal(shiftVerdict(17), 'normal');
