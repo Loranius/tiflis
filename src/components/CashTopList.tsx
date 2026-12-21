@@ -100,9 +100,9 @@ function LeaderBar({ row }: { row: CashTopRow }) {
   if (percent === null) return null;
   const label = row.rank === 1 ? 'Лідер періоду' : `Близько ${Math.round(percent)}% від каси лідера`;
   return (
-    <span className="cv3-bar" role="img" aria-label={label} title={label}>
+    <span className="cv3-lead-bar" role="img" aria-label={label} title={label}>
       <m.span
-        className="cv3-bar-fill"
+        className="cv3-lead-fill"
         initial={{ scaleX: 0 }}
         animate={{ scaleX: percent / 100 }}
         transition={spring.settle}

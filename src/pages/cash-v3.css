@@ -695,7 +695,7 @@
 }
 
 /* Share of the leader's cash: the leader is always full. */
-.cv3-bar {
+.cv3-lead-bar {
   display: block;
   height: 4px;
   margin-top: 6px;
@@ -704,7 +704,7 @@
   background: var(--t-surface-3);
 }
 
-.cv3-bar-fill {
+.cv3-lead-fill {
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -712,12 +712,12 @@
   transform-origin: left center;
 }
 
-.cv3-ranking li.is-focus .cv3-bar {
+.cv3-ranking li.is-focus .cv3-lead-bar {
   background: color-mix(in srgb, var(--t-text) 10%, transparent);
 }
 
-.cv3-ranking li.is-focus .cv3-bar-fill,
-.cv3-ranking li:first-child .cv3-bar-fill {
+.cv3-ranking li.is-focus .cv3-lead-fill,
+.cv3-ranking li:first-child .cv3-lead-fill {
   background: var(--t-gold);
 }
 
