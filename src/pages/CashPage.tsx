@@ -582,9 +582,12 @@ export function CashPage() {
                 <div><dt>4% каси</dt><dd>{money(current.cash * CASH_PERCENT)}</dd></div>
                 <div><dt>{shiftsLabel(current.rateDays)} × 200</dt><dd>{money(current.rateDays * RATE_PER_DAY)}</dd></div>
                 <div><dt>Доплати</dt><dd>{current.extra > 0 ? `+${money(current.extra)}` : money(current.extra)}</dd></div>
+                {/* What the payout is counted from, at the same size as its parts. */}
+                <div><dt>Каса за період</dt><dd>{money(current.cash)}</dd></div>
+                <div><dt>Чайові</dt><dd>{money(current.tips)}</dd></div>
               </dl>
               <p className="cv3-note">
-                Каса за період {money(current.cash)}. Чайові {money(current.tips)} рахуються окремо від виплати.
+                Чайові рахуються окремо від виплати.
                 <span>{payoutRule}</span>
               </p>
             </section>
