@@ -31,6 +31,7 @@ import { CountUp, SegThumb, TabLine, playDialogExit } from '../lib/motion';
 import { Overlay } from '../components/Overlay';
 import { CASH_SAVED_EVENT, type CashSavedDetail } from '../components/mascot/events';
 import { getKyivDateKey } from '../lib/time';
+import { remainingShifts, type ScheduleCell } from '../lib/remainingShifts';
 import './cash-v3.css';
 import { dateForDay, formatDay, moveMonth, parseMonth } from '../lib/calendar';
 
@@ -296,6 +297,18 @@ export function CashPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // The schedule of the current month: how many shifts are left in this half.
+  const [schedule, setSchedule] = useState<{ entries: ScheduleCell[] } | null>(
+    () => peekSecureApi<{ ok: true; entries: ScheduleCell[] }>({ action: 'schedule_bootstrap', month: currentMonth }),
+  );
+  useEffect(() => {
+    let alive = true;
+    secureApi<{ ok: true; entries: ScheduleCell[] }>({ action: 'schedule_bootstrap', month: currentMonth })
+      .then((reply) => { if (alive) setSchedule(reply); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [currentMonth]);
+
   const monthDate = useMemo(() => parseMonth(month), [month]);
   const monthIndex = monthDate.getMonth();
   const daysInMonth = useMemo(
@@ -334,6 +347,21 @@ export function CashPage() {
   const rows = data?.leaderboard || [];
   const focusRow = rows.find((row) => row.userId === data?.viewUserId) || null;
   const focusMovement = focusRow ? rankMovement(focusRow) : 0;
+
+  /* Shifts left in the half that runs now (1–14 or 15–end), by the schedule.
+     Only for the current month, and not when the chosen half is already over. */
+  const todayDay = Number(todayKey.slice(8, 10));
+  const liveHalfTo = todayDay <= 14 ? 14 : daysInMonth;
+  const showShiftsLeft = isCurrentMonth && Boolean(schedule) && range.to >= todayDay;
+  const shiftsLeft = schedule && data
+    ? remainingShifts(
+      schedule.entries,
+      data.viewUserId,
+      todayKey,
+      dateForDay(month, liveHalfTo),
+      asNumber(entryByDate.get(todayKey)?.cash) > 0,
+    )
+    : 0;
 
   const days = useMemo(() => {
     const list: { date: string; day: number; cash: number; future: boolean }[] = [];
@@ -543,6 +571,13 @@ export function CashPage() {
               </div>
               {!viewingSelf && selectedStaff ? <p className="cv3-viewing">{selectedStaff.name}</p> : null}
               <p className="cv3-payout-sum"><CountUp value={current.wage} format={amount} /><span>₴</span></p>
+              {showShiftsLeft ? (
+                <p className="cv3-shifts-left">
+                  {shiftsLeft > 0
+                    ? <>Ще <strong>{shiftsLabel(shiftsLeft)}</strong> до {liveHalfTo} {monthGen} за графіком</>
+                    : <>Змін до {liveHalfTo} {monthGen} за графіком більше немає</>}
+                </p>
+              ) : null}
               <dl className="cv3-breakdown">
                 <div><dt>4% каси</dt><dd>{money(current.cash * CASH_PERCENT)}</dd></div>
                 <div><dt>{shiftsLabel(current.rateDays)} × 200</dt><dd>{money(current.rateDays * RATE_PER_DAY)}</dd></div>

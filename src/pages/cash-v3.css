@@ -1167,3 +1167,18 @@
   from { background: var(--t-gold-tint); }
   to { background: transparent; }
 }
+
+/* «Ще 5 змін до 31 грудня за графіком» under the payout sum. */
+.cv3-shifts-left {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--t-gold) 14%, transparent);
+  font-size: 13px;
+  color: var(--t-text-2);
+}
+
+.cv3-shifts-left strong {
+  font-weight: 600;
+  color: var(--t-gold);
+}
