@@ -1052,7 +1052,17 @@ async function channelPost(chat: string, text: string, photoUrl: string) {
 
 /* ─── Setup (called once from the database with the cron secret) ─── */
 
-const PORTAL_URL = "https://loranius.github.io/tiflis/";
+const PORTAL_BUTTON = { type: "web_app", text: "Портал", web_app: { url: "https://loranius.github.io/tiflis/" } };
+
+/** The «Портал» button in one person's private chat, to try it before setup() gives it to everyone. */
+async function portalButton(db: Db, userId: string) {
+  const { data: user, error } = await db.from("users").select("tg_id,fired").eq("id", userId).maybeSingle();
+  if (error) return { ok: false, error: "Database error" };
+  if (!user?.tg_id || user.fired === true) return { ok: false, error: "No linked Telegram" };
+  // A private chat has the same id as the person.
+  const result = await tg("setChatMenuButton", { chat_id: Number(user.tg_id), menu_button: PORTAL_BUTTON });
+  return { ok: result.ok, error: result.description };
+}
 
 async function setup(url: string) {
   await me();
@@ -1065,7 +1075,7 @@ async function setup(url: string) {
   const hook = await tg("setWebhook", { url, secret_token: secret, allowed_updates: ["message", "edited_message", "my_chat_member", "callback_query"], drop_pending_updates: false });
   const commands = await tg("setMyCommands", { commands: COMMANDS, scope: { type: "all_group_chats" }, language_code: "" });
   // Private chats only: the button next to the message field opens the portal already signed in.
-  const menuButton = await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "Портал", web_app: { url: PORTAL_URL } } });
+  const menuButton = await tg("setChatMenuButton", { menu_button: PORTAL_BUTTON });
   const db: Db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: chats } = await db.from("telegram_chats").select("chat_id").eq("enabled", true);
   const perChat = await Promise.all(((chats ?? []) as Array<{ chat_id: number }>).map((chat) => registerChatCommands(Number(chat.chat_id))));
@@ -1088,6 +1098,10 @@ Deno.serve(async (req: Request) => {
     }
     if (body.action === "setup" && typeof body.url === "string" && body.url.startsWith("https://")) return json(await setup(body.url));
     if (body.action === "restore") return json(await restoreLegacy());
+    if (body.action === "portal_button" && typeof body.user_id === "string") {
+      const db: Db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      return json(await portalButton(db, body.user_id));
+    }
     // A check of the weather source from the database (no chat is touched).
     if (body.action === "weather") {
       const weather = await getWeather();

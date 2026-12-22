@@ -76,4 +76,5 @@
 - Сторінка «Ролі в чаті» працює через `tiflis-admin-api` (`admin_chat_roles`, `admin_set_chat_role`,
   `admin_remove_chat_member`), лише для адмінів; кожна зміна пишеться в журнал аудиту.
 - Службові дії (заголовок `x-cron-secret`): `{"action":"info"}`, `{"action":"setup","url":…}`,
+  `{"action":"portal_button","user_id":"sysadmin"}` — кнопка «Портал» лише одній людині,
   `{"action":"restore"}` — повернути вебхук на `quick-responder` (відкат).
