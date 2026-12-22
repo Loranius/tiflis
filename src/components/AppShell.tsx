@@ -33,6 +33,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { NavGlyph } from './NavGlyph';
 import type { NavGlyphKey } from '../lib/navGlyphData';
 import { AnimatePresence, m, useReducedMotion, type PanInfo } from 'motion/react';
+import { NavDrop } from './NavDrop';
 import { playDialogEnter, spring, useFirstTime } from '../lib/motion';
 import { useAuth } from '../auth/AuthProvider';
 import { NAV_ORDER, accessiblePages, isTrainee, pages, type PageKey } from '../lib/acl';
@@ -127,7 +128,6 @@ function MobilePageLink({
     >
       {({ isActive }) => (
         <>
-          {isActive && !home ? <NavPill /> : null}
           {home ? (
             <div className="mobile-nav-home-icon" aria-hidden="true">
               <NavGlyph name="today" size={23} strokeWidth={1.9} filled={isActive} />
@@ -169,11 +169,6 @@ function lockedLabel(pageKey: PageKey, kind: 'off' | 'leave' | null): string {
 
 function lockedNote(kind: 'off' | 'leave' | null): string {
   return `закрито ${kind === 'leave' ? 'на відпустку' : 'на вихідний'}`;
-}
-
-/** The gold wash under the active tab. It glides from tab to tab (shared layout). */
-function NavPill() {
-  return <m.span layoutId="tm-nav-pill" className="tm-nav-pill" aria-hidden="true" transition={spring.glide} />;
 }
 
 /** First screen of the session: the wordmark draws in once, then stays still. */
@@ -248,6 +243,9 @@ export const AppShell = memo(function AppShell() {
     [mobileFixedKeys, navigation],
   );
   const moreContainsActive = mobileSecondary.includes(activeKey);
+  const activeSlot = moreOpen || moreContainsActive
+    ? 'more'
+    : activeKey === 'today' ? 'home' : activeKey === mobileRoleKey ? 'role' : activeKey;
 
   useEffect(() => {
     previousActiveRef.current = activeKey;
@@ -458,6 +456,7 @@ export const AppShell = memo(function AppShell() {
       </main>
 
       <nav className="mobile-nav legacy-mobile-nav" aria-label="Мобільна навігація">
+        <NavDrop slot={activeSlot} />
         {navigation.includes('schedule') ? (
           <MobilePageLink pageKey="schedule" slot="schedule" />
         ) : null}
@@ -482,7 +481,6 @@ export const AppShell = memo(function AppShell() {
             aria-haspopup="dialog"
             aria-controls="mobile-more-sheet"
           >
-            {moreContainsActive || moreOpen ? <NavPill /> : null}
             <NavGlyph name="more" size={22} />
             <span>Ще</span>
           </button>

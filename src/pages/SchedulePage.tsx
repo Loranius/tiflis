@@ -20,7 +20,7 @@ import { canPerform } from '../lib/acl';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { getKyivDateKey } from '../lib/time';
 import './schedule-v3.css';
-import { SegThumb } from '../lib/motion';
+import { SegThumb, useDevelop } from '../lib/motion';
 import { dateForDay, formatDay, isWorkingShift, moveMonth, parseMonth } from '../lib/calendar';
 
 type ShiftCode = '' | 'Р' | 'Х' | 'О' | 'СН' | 'Б' | 'С' | 'Р/Б' | 'СН/Б' | 'С/Р' | 'С/Б';
@@ -164,6 +164,7 @@ export function SchedulePage() {
   const [picker, setPicker] = useState<PickerState | null>(null);
   const [brush, setBrush] = useState<ShiftCode | null>(null);
   const [loading, setLoading] = useState(true);
+  const developing = useDevelop(!data && loading);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const requestId = useRef(0);
@@ -344,7 +345,7 @@ export function SchedulePage() {
   const tableStaff = scope === 'team' ? departmentStaff : [];
 
   return (
-    <div className={`sv3${brush !== null && scope === 'team' ? ' has-brush' : ''}`}>
+    <div className={`sv3${developing ? ' tm-develop' : ''}${brush !== null && scope === 'team' ? ' has-brush' : ''}`}>
       {/* Variant A (#a-schedule): month row, then Команда / Мій графік as a full-width segment. */}
       <div className="sv3-month" role="group" aria-label="Місяць">
         <button type="button" className="sv3-icon-btn" onClick={() => changeMonth(moveMonth(month, -1))} aria-label="Попередній місяць"><ChevronLeft size={18} /></button>

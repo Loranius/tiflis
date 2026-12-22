@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Overlay } from '../components/Overlay';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import './reserve-v3.css';
-import { SegThumb } from '../lib/motion';
+import { SegThumb, useDevelop } from '../lib/motion';
 import { plural } from '../lib/text';
 
 /* ---------- data ---------- */
@@ -219,6 +219,7 @@ export function ReservePage() {
   }, []);
   const [data, setData] = useState<Bootstrap | null>(null);
   const [loading, setLoading] = useState(true);
+  const developing = useDevelop(!data && loading);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>('list');
   const [hallFilter, setHallFilter] = useState<number | 'all'>('all');
@@ -312,7 +313,7 @@ export function ReservePage() {
   }
 
   return (
-    <div className="rv3">
+    <div className={`rv3${developing ? ' tm-develop' : ''}`}>
       <div className="rv3-days" role="group" aria-label="Дата">
         {strip.map((value) => {
           const parsed = new Date(`${value}T12:00:00Z`);

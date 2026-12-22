@@ -132,12 +132,6 @@
     font-weight: 600;
   }
 
-  body .app-shell .legacy-mobile-nav .tm-nav-pill {
-    border-radius: 999px;
-    background: var(--t-gold-tint);
-    box-shadow: none;
-  }
-
   /* The home tab: a 46px disc inside the bar, gold when you are home. */
   body .app-shell .legacy-mobile-nav .mobile-nav-home > span {
     position: absolute;
