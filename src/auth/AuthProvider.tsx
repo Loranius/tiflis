@@ -262,13 +262,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const { data, error } = await supabase.auth.getSession();
       if (sessionGenerationRef.current !== generation) return;
 
-      const owner = readLocal(TELEGRAM_OWNER_KEY);
-      if (data.session && launch?.userId && owner && owner !== launch.userId) {
-        // Another Telegram account on the same phone: never show the first person's portal.
+      if (data.session && launch && readLocal(TELEGRAM_OWNER_KEY) !== launch.userId) {
+        // Another Telegram account on the same phone, or a session nobody is recorded
+        // for: never show it on trust, sign in as the person who is here now.
         clearCachedProfile();
-        await supabase.auth.signOut({ scope: 'local' });
-        // The SIGNED_OUT event ended this run; start over for the person who is here now.
-        writeLocal(TELEGRAM_OWNER_KEY, '');
+        const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+        if (signOutError) throw signOutError;
+        // The SIGNED_OUT event ended this run; start over.
         setLoading(true);
         await restore();
         return;
@@ -280,7 +280,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (launch && readLocal(TELEGRAM_SIGNED_OUT_KEY) !== launch.userId) await loginWithTelegram();
         return;
       }
-      if (launch && !owner) writeLocal(TELEGRAM_OWNER_KEY, launch.userId);
 
       const authUser = data.session.user;
       authUserIdRef.current = authUser.id;

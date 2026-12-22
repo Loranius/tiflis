@@ -53,8 +53,11 @@ type TelegramWindow = Window & {
 function insideTelegram(): boolean {
   if ((window as TelegramWindow).TelegramWebviewProxy) return true;
   if (window.parent === window) return false;
+  // Not every browser has ancestorOrigins; an unknown parent counts as not Telegram.
   const parentOrigin = window.location.ancestorOrigins?.[0];
-  return parentOrigin === undefined || parentOrigin === TELEGRAM_WEB;
+  return parentOrigin === undefined
+    ? document.referrer.startsWith(`${TELEGRAM_WEB}/`)
+    : parentOrigin === TELEGRAM_WEB;
 }
 
 function postEvent(eventType: string, eventData: Record<string, unknown> = {}) {
