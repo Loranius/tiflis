@@ -220,6 +220,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
   /** Opens the portal with a session made by one of the sign-in functions. */
   const establishSession = useCallback(async (payload: LegacyAuthResponse) => {
     if (!payload.session || !payload.user) throw new Error('Сервер повернув некоректну відповідь.');
+    // Rewritten on every sign-in, before the session is stored: one made outside
+    // Telegram has no owner and must not keep the mark of the previous person.
+    const launch = telegramLaunch();
+    writeLocal(TELEGRAM_OWNER_KEY, launch?.userId ?? '');
+    if (launch) writeLocal(TELEGRAM_SIGNED_OUT_KEY, '');
     const { data, error } = await supabase.auth.setSession({
       access_token: payload.session.access_token,
       refresh_token: payload.session.refresh_token,
@@ -231,12 +236,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (authUserId) writeCachedProfile(authUserId, mapped);
     applyUser(mapped, authUserId);
     setLoading(false);
-
-    const launch = telegramLaunch();
-    if (launch) {
-      writeLocal(TELEGRAM_OWNER_KEY, launch.userId);
-      writeLocal(TELEGRAM_SIGNED_OUT_KEY, '');
-    }
   }, [applyUser]);
 
   const loginWithTelegram = useCallback(async () => {
