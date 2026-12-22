@@ -84,23 +84,17 @@ export async function linkTelegram(db: Db, actor: TelegramActor, targetId: strin
   return { status: 200, body: { ok: true, telegramId, telegramUsername: updated.tg_username || null, name: nameOf(target) } };
 }
 
-export async function unlinkTelegram(db: Db, actor: TelegramActor, targetId: string): Promise<TelegramResult> {
+/** `actorSession` stays open when an admin unlinks themselves; every other session of the target ends. */
+export async function unlinkTelegram(db: Db, actor: TelegramActor, targetId: string, actorSession: string | null): Promise<TelegramResult> {
   const target = await findTarget(db, actor, targetId);
   if ("status" in target) return target;
-  if (!target.tg_id) return { status: 200, body: { ok: true } };
 
-  const { error } = await db.from("users").update({ tg_id: null, chat_id: null }).eq("id", targetId);
+  // One transaction: the link, unused reset codes sent to it, and open sessions.
+  const { error } = await db.rpc("tiflis_unlink_telegram", {
+    p_legacy_user_id: targetId,
+    p_keep_session: targetId === actor.id ? actorSession : null,
+  });
   if (error) throw error;
   await audit(db, actor, "telegram_unlink", targetId, `Відвʼязано Telegram: ${nameOf(target)}`);
-
-  // Sessions opened through the old link outlive it, so they are closed too.
-  // An admin who unlinks their own Telegram stays signed in.
-  if (targetId !== actor.id) {
-    const { error: sessionsError } = await db.rpc("tiflis_end_staff_sessions", { p_legacy_user_id: targetId });
-    if (sessionsError) {
-      console.error("ending sessions failed", sessionsError);
-      return refuse(502, "Telegram відвʼязано, але відкриті входи не закрито. Перенеси працівника в архів, якщо доступ треба закрити зараз");
-    }
-  }
   return { status: 200, body: { ok: true } };
 }

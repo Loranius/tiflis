@@ -338,12 +338,12 @@ function createTokenVerifier() {
 }
 let tokenVerifier: ReturnType<typeof createTokenVerifier> | null = null;
 
-async function verifiedUserId(authorization: string): Promise<string> {
+async function verifiedCaller(authorization: string): Promise<{ sessionId: string | null } | null> {
   tokenVerifier ??= createTokenVerifier();
   const { data, error } = await tokenVerifier.auth.getClaims(authorization.slice(7).trim());
   const claims = data?.claims;
-  if (error || !claims || claims.role !== "authenticated" || typeof claims.sub !== "string") return "";
-  return claims.sub;
+  if (error || !claims || claims.role !== "authenticated" || typeof claims.sub !== "string") return null;
+  return { sessionId: typeof claims.session_id === "string" ? claims.session_id : null };
 }
 
 Deno.serve(async (req: Request) => {
@@ -360,8 +360,8 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const authUserId = await verifiedUserId(authorization);
-  if (!authUserId) return json(req, { ok: false, error: "Сесія закінчилась, увійди ще раз" }, 401);
+  const caller = await verifiedCaller(authorization);
+  if (!caller) return json(req, { ok: false, error: "Сесія закінчилась, увійди ще раз" }, 401);
 
   const { data: rawProfile, error: profileError } = await userClient
     // The profile comes back only while this token's session is still open
@@ -639,7 +639,7 @@ Deno.serve(async (req: Request) => {
       const actor = { id: profile.legacy_user_id, name: profile.display_name || "Адміністратор" };
       const targetId = cleanText(body.user_id, 120);
       if (action === "staff_telegram_unlink") {
-        const result = await unlinkTelegram(admin, actor, targetId);
+        const result = await unlinkTelegram(admin, actor, targetId, caller.sessionId);
         return json(req, result.body, result.status);
       }
       const { status, body: linked } = await linkTelegram(admin, actor, targetId, body.telegram_id);

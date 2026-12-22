@@ -90,19 +90,25 @@ test('two admins at once: the second one is refused', async () => {
   assert.equal(tables.users[0]!.tg_id, 55555);
 });
 
-test('unlinking clears both ids and closes the sessions', async () => {
+test('unlinking is one database call that ends every session of a colleague', async () => {
   const tables = world();
   const db = fakeDb(tables);
-  assert.equal((await unlinkTelegram(db, boss, 'old')).status, 200);
-  assert.deepEqual([tables.users[1]!.tg_id, tables.users[1]!.chat_id], [null, null]);
-  assert.deepEqual(db.rpcs, [['tiflis_end_staff_sessions', { p_legacy_user_id: 'old' }]]);
+  assert.equal((await unlinkTelegram(db, boss, 'old', 'my-session')).status, 200);
+  assert.deepEqual(db.rpcs, [['tiflis_unlink_telegram', { p_legacy_user_id: 'old', p_keep_session: null }]]);
   assert.equal(tables.audit_log[0]!.action, 'telegram_unlink');
 });
 
-test('unlinking: own sessions stay, sysadmin is protected, a failed sign-out is reported', async () => {
-  const own = fakeDb(world());
-  assert.equal((await unlinkTelegram(own, { id: 'old', name: 'Стара' }, 'old')).status, 200);
-  assert.deepEqual(own.rpcs, []);
-  assert.equal((await unlinkTelegram(fakeDb(world()), boss, 'sysadmin')).status, 403);
-  assert.equal((await unlinkTelegram(fakeDb(world(), { rpcError: {} }), boss, 'old')).status, 502);
+test('unlinking yourself keeps only the current session', async () => {
+  const db = fakeDb(world());
+  assert.equal((await unlinkTelegram(db, { id: 'old', name: 'Стара' }, 'old', 'my-session')).status, 200);
+  assert.deepEqual(db.rpcs, [['tiflis_unlink_telegram', { p_legacy_user_id: 'old', p_keep_session: 'my-session' }]]);
+});
+
+test('unlinking: sysadmin is protected, a database failure is neither hidden nor logged as done', async () => {
+  const guarded = fakeDb(world());
+  assert.equal((await unlinkTelegram(guarded, boss, 'sysadmin', null)).status, 403);
+  assert.deepEqual(guarded.rpcs, []);
+  const tables = world();
+  await assert.rejects(async () => unlinkTelegram(fakeDb(tables, { rpcError: new Error('down') }), boss, 'old', null));
+  assert.deepEqual(tables.audit_log, []);
 });

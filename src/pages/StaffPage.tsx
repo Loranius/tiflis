@@ -384,7 +384,7 @@ function TelegramLink({ member, onChange }: { member: StaffMember; onChange: (ch
         'tiflis-staff-api',
       );
       setTelegramId('');
-      setNote({ bad: false, text: linked ? 'Telegram відвʼязано.' : response.notified ? 'Готово, бот написав працівнику.' : 'Готово. Бот не зміг написати працівнику — скажи йому сам.' });
+      setNote({ bad: false, text: linked ? 'Telegram відвʼязано, входи закрито. Якщо був привʼязаний чужий Telegram, скинь і пароль.' : response.notified ? 'Готово, бот написав працівнику.' : 'Готово. Бот не зміг написати працівнику — скажи йому сам.' });
       onChange({ telegramLinked: !linked, telegramUsername: response.telegramUsername ?? member.telegramUsername });
     } catch (reason) {
       setNote({ bad: true, text: reason instanceof Error ? reason.message : 'Не вдалося. Спробуй ще раз.' });
