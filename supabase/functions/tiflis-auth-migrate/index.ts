@@ -198,7 +198,19 @@ Deno.serve(async (req: Request) => {
     const legacyId = String(legacy.id);
     const existingEmail = await mappedAuthEmail(legacyId);
     if (existingEmail) {
-      const response = await sessionResponse(existingEmail, password, legacyId);
+      let response = await sessionResponse(existingEmail, password, legacyId);
+      // First signed in through Telegram: the auth account has no password yet,
+      // so the old portal password is checked once and moved to it.
+      if (!response && legacy.credential_source !== "auth" && await legacyPasswordMatches(legacyId, password)) {
+        const { data: profile } = await admin
+          .from("staff_profiles")
+          .select("user_id")
+          .eq("legacy_user_id", legacyId)
+          .single();
+        const { error } = await admin.auth.admin.updateUserById(String(profile?.user_id), { password });
+        if (error) throw error;
+        response = await sessionResponse(existingEmail, password, legacyId);
+      }
       if (!response) {
         await sleep(450);
         return json({ ok: false, error: "Невірний логін або пароль" }, 401);

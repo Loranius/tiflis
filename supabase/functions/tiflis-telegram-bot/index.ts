@@ -1052,6 +1052,8 @@ async function channelPost(chat: string, text: string, photoUrl: string) {
 
 /* ─── Setup (called once from the database with the cron secret) ─── */
 
+const PORTAL_URL = "https://loranius.github.io/tiflis/";
+
 async function setup(url: string) {
   await me();
   const info = await tg<{ url: string; pending_update_count: number; last_error_message?: string }>("getWebhookInfo");
@@ -1062,12 +1064,13 @@ async function setup(url: string) {
   const secret = await webhookSecret();
   const hook = await tg("setWebhook", { url, secret_token: secret, allowed_updates: ["message", "edited_message", "my_chat_member", "callback_query"], drop_pending_updates: false });
   const commands = await tg("setMyCommands", { commands: COMMANDS, scope: { type: "all_group_chats" }, language_code: "" });
-  await tg("setChatMenuButton", { menu_button: { type: "commands" } });
+  // Private chats only: the button next to the message field opens the portal already signed in.
+  const menuButton = await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "Портал", web_app: { url: PORTAL_URL } } });
   const db: Db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: chats } = await db.from("telegram_chats").select("chat_id").eq("enabled", true);
   const perChat = await Promise.all(((chats ?? []) as Array<{ chat_id: number }>).map((chat) => registerChatCommands(Number(chat.chat_id))));
   const after = await tg("getWebhookInfo");
-  return { ok: Boolean(hook.ok && commands.ok), bot: botUsername, hook, commands, perChat, webhook: after.result };
+  return { ok: Boolean(hook.ok && commands.ok && menuButton.ok), bot: botUsername, hook, commands, menuButton, perChat, webhook: after.result };
 }
 
 Deno.serve(async (req: Request) => {

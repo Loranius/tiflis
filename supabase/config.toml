@@ -53,6 +53,10 @@ verify_jwt = false
 [functions.tiflis-telegram-bot]
 verify_jwt = false
 
+# Sign-in from the Telegram Mini App: authenticated by Telegram's signed launch data.
+[functions.tiflis-telegram-login]
+verify_jwt = false
+
 # Older bot function: forwarded updates (webhook secret) and cron jobs (x-cron-key).
 [functions.quick-responder]
 verify_jwt = false

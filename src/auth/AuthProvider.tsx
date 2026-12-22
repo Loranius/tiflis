@@ -12,11 +12,17 @@ import {
 import { edgeFunctionUrl, supabase, supabasePublishableKey } from '../lib/supabase';
 import type { LegacyAuthResponse, StaffRole, StaffUser } from '../types';
 import { clearSecureApiMemory, setSecureApiOwner } from '../lib/secureApi';
+import { telegramLogin } from '../lib/telegramAuthApi';
+import { telegramLaunch } from '../lib/telegramLaunch';
 
 interface AuthContextValue {
   user: StaffUser | null;
   loading: boolean;
   login: (login: string, password: string) => Promise<void>;
+  /** Opened from the bot: signs in without a password. Null in a browser. */
+  loginWithTelegram: (() => Promise<void>) | null;
+  /** Why the automatic Telegram sign-in did not work, or ''. */
+  telegramError: string;
   logout: () => Promise<void>;
 }
 
@@ -29,6 +35,10 @@ interface CachedProfile {
 const AuthContext = createContext<AuthContextValue | null>(null);
 const PROFILE_CACHE_KEY = 'tiflis-v2.staff-profile';
 const PROFILE_CACHE_TTL = 15 * 60 * 1000;
+/** Telegram account the stored session was opened from: a phone can hold several. */
+const TELEGRAM_OWNER_KEY = 'tiflis-v2.telegram-owner';
+/** Set by «Вийти» inside Telegram, so the next launch does not sign straight back in. */
+const TELEGRAM_SIGNED_OUT_KEY = 'tiflis-v2.telegram-signed-out';
 const profileRequests = new Map<string, Promise<StaffUser>>();
 
 function normalizeRole(role: string | null | undefined): StaffRole {
@@ -101,6 +111,23 @@ function clearCachedProfile() {
     sessionStorage.removeItem(PROFILE_CACHE_KEY);
   } catch {
     // Ignore storage failures during sign-out.
+  }
+}
+
+function readLocal(key: string): string {
+  try {
+    return localStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+}
+
+function writeLocal(key: string, value: string) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // Without storage every launch simply signs in through Telegram again.
   }
 }
 
@@ -178,6 +205,7 @@ function loadStaffProfile(authUser: User): Promise<StaffUser> {
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<StaffUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [telegramError, setTelegramError] = useState('');
   const userRef = useRef<StaffUser | null>(null);
   const authUserIdRef = useRef<string | null>(null);
   const sessionGenerationRef = useRef(0);
@@ -189,14 +217,67 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setUser(next);
   }, []);
 
-  const restore = useCallback(async () => {
+  /** Opens the portal with a session made by one of the sign-in functions. */
+  const establishSession = useCallback(async (payload: LegacyAuthResponse) => {
+    if (!payload.session || !payload.user) throw new Error('Сервер повернув некоректну відповідь.');
+    const { data, error } = await supabase.auth.setSession({
+      access_token: payload.session.access_token,
+      refresh_token: payload.session.refresh_token,
+    });
+    if (error) throw error;
+
+    const mapped = mapLegacyUser(payload.user);
+    const authUserId = data.session?.user.id || null;
+    if (authUserId) writeCachedProfile(authUserId, mapped);
+    applyUser(mapped, authUserId);
+    setLoading(false);
+
+    const launch = telegramLaunch();
+    if (launch) {
+      writeLocal(TELEGRAM_OWNER_KEY, launch.userId);
+      writeLocal(TELEGRAM_SIGNED_OUT_KEY, '');
+    }
+  }, [applyUser]);
+
+  const loginWithTelegram = useCallback(async () => {
+    const launch = telegramLaunch();
+    if (!launch) return;
+    setTelegramError('');
+    const payload = await telegramLogin(launch.initData);
+    if (!payload.ok) {
+      setTelegramError(payload.error || 'Не вдалося увійти через Telegram.');
+      return;
+    }
+    try {
+      await establishSession(payload);
+    } catch {
+      setTelegramError('Не вдалося увійти через Telegram. Спробуй ще раз.');
+    }
+  }, [establishSession]);
+
+  const restore = useCallback(async (): Promise<void> => {
     const generation = ++sessionGenerationRef.current;
+    const launch = telegramLaunch();
     try {
       const { data, error } = await supabase.auth.getSession();
       if (sessionGenerationRef.current !== generation) return;
+
+      if (data.session && launch && readLocal(TELEGRAM_OWNER_KEY) !== launch.userId) {
+        // Another Telegram account on the same phone, or a session nobody is recorded
+        // for: never show it on trust, sign in as the person who is here now.
+        clearCachedProfile();
+        const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+        if (signOutError) throw signOutError;
+        // The SIGNED_OUT event ended this run; start over.
+        setLoading(true);
+        await restore();
+        return;
+      }
+
       if (error || !data.session?.user) {
         clearCachedProfile();
         applyUser(null);
+        if (launch && readLocal(TELEGRAM_SIGNED_OUT_KEY) !== launch.userId) await loginWithTelegram();
         return;
       }
 
@@ -239,7 +320,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     } finally {
       if (sessionGenerationRef.current === generation) setLoading(false);
     }
-  }, [applyUser]);
+  }, [applyUser, loginWithTelegram]);
 
   useEffect(() => {
     void restore();
@@ -324,17 +405,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         throw new Error(payload.error || 'Не вдалося увійти');
       }
 
-      const { data, error } = await supabase.auth.setSession({
-        access_token: payload.session.access_token,
-        refresh_token: payload.session.refresh_token,
-      });
-      if (error) throw error;
-
-      const mapped = mapLegacyUser(payload.user);
-      const authUserId = data.session?.user.id || null;
-      if (authUserId) writeCachedProfile(authUserId, mapped);
-      applyUser(mapped, authUserId);
-      setLoading(false);
+      await establishSession(payload);
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === 'AbortError') {
         throw new Error('Сервер відповідає надто довго. Спробуйте ще раз.');
@@ -343,11 +414,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     } finally {
       window.clearTimeout(timeout);
     }
-  }, [applyUser]);
+  }, [establishSession]);
 
   const logout = useCallback(async () => {
     sessionGenerationRef.current += 1;
     clearCachedProfile();
+    const launch = telegramLaunch();
+    if (launch) writeLocal(TELEGRAM_SIGNED_OUT_KEY, launch.userId);
     try {
       await supabase.auth.signOut();
     } finally {
@@ -359,8 +432,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [applyUser]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, login, logout }),
-    [user, loading, login, logout],
+    () => ({
+      user,
+      loading,
+      login,
+      loginWithTelegram: telegramLaunch() ? loginWithTelegram : null,
+      telegramError,
+      logout,
+    }),
+    [user, loading, login, loginWithTelegram, telegramError, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

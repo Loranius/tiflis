@@ -213,6 +213,39 @@
   cursor: wait;
 }
 
+/* Second way in: quiet next to the gold action. */
+.auth3-telegram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--t-line-strong);
+  border-radius: var(--t-radius-m);
+  background: transparent;
+  color: var(--t-text);
+  font: 600 15px/1.2 var(--t-font);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.auth3-telegram:hover:not(:disabled) {
+  background: var(--t-surface-2);
+}
+
+.auth3-telegram:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.auth3-telegram svg {
+  flex: 0 0 auto;
+  color: var(--t-gold);
+}
+
+.auth3 a:focus-visible,
 .auth3 button:focus-visible,
 .auth3 input:focus-visible {
   outline: 2px solid var(--t-gold);

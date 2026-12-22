@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Check, Send, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
@@ -11,11 +11,14 @@ import { SegThumb } from '../lib/motion';
 import wordmark from '../assets/brand/tiflis-wordmark-gold.png';
 import './auth-v3.css';
 
+/** The bot's private chat: its «Портал» button opens the portal already signed in. */
+const BOT_URL = 'https://t.me/tiflis_vinn_bot';
+
 type AccessMode = 'login' | 'register' | 'forgot';
 type ResetStep = 'request' | 'confirm';
 
 export function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, loading, login, loginWithTelegram, telegramError } = useAuth();
   const [mode, setMode] = useState<AccessMode>('login');
   const [resetStep, setResetStep] = useState<ResetStep>('request');
   const [loginValue, setLoginValue] = useState('');
@@ -31,7 +34,8 @@ export function LoginPage() {
     if (resetRedirectTimer.current !== null) window.clearTimeout(resetRedirectTimer.current);
   }, []);
 
-  if (user) return <Navigate to="/today" replace />;
+  // While Telegram signs the person in, the shell skeleton stands in for this form.
+  if (user || (loading && loginWithTelegram)) return <Navigate to="/today" replace />;
 
   function switchMode(next: AccessMode) {
     if (resetRedirectTimer.current !== null) {
@@ -58,6 +62,17 @@ export function LoginPage() {
       await login(loginValue.trim(), password);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не вдалося увійти');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitTelegram() {
+    if (!loginWithTelegram) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      await loginWithTelegram();
     } finally {
       setSubmitting(false);
     }
@@ -182,8 +197,17 @@ export function LoginPage() {
             <AuthField label="Логін"><input autoComplete="username" value={loginValue} onChange={(event) => setLoginValue(event.target.value)} placeholder="Робочий логін" required /></AuthField>
             <AuthField label="Пароль"><input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Твій пароль" required /></AuthField>
             <button className="auth3-link auth3-forgot" type="button" onClick={() => switchMode('forgot')}>Забули пароль?</button>
-            <Feedback error={error} success={success} />
+            <Feedback error={error || telegramError} success={success} />
             <SubmitButton busy={submitting} label="Увійти до порталу" busyLabel="Перевіряємо доступ…" />
+            {loginWithTelegram ? (
+              <button className="auth3-telegram" type="button" disabled={submitting} onClick={() => void submitTelegram()}>
+                <Send size={18} aria-hidden="true" /> Увійти через Telegram
+              </button>
+            ) : (
+              <a className="auth3-telegram" href={BOT_URL} target="_blank" rel="noreferrer">
+                <Send size={18} aria-hidden="true" /> Відкрити в Telegram без пароля
+              </a>
+            )}
           </form>
         ) : null}
 

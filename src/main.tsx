@@ -30,6 +30,7 @@ import './theme/shell-a.css';
 
 import { MotionRoot } from './lib/motion';
 import { isPortalWorker } from './lib/portalWorker';
+import { captureTelegramLaunch } from './lib/telegramLaunch';
 
 
 const BUILD_ID = import.meta.env.VITE_BUILD_ID || 'development';
@@ -116,6 +117,7 @@ function reportStarted() {
 }
 
 clearInsecureLegacyStorage();
+captureTelegramLaunch();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');
