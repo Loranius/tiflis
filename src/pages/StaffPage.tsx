@@ -19,7 +19,7 @@ import { photoFileProblem, resizePhotoFile } from '../lib/photo';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { StaffBirthdaysTab } from './StaffBirthdaysTab';
 import './staff-v3.css';
-import { SegThumb } from '../lib/motion';
+import { SegThumb, useDevelop } from '../lib/motion';
 import { initials, plural } from '../lib/text';
 
 /* ---------- data ---------- */
@@ -170,6 +170,7 @@ export function StaffPage() {
   const [tab, setTab] = useState<Tab>('team');
   const [data, setData] = useState<StaffBootstrapResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const developing = useDevelop(!data && loading);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('all');
@@ -256,7 +257,7 @@ export function StaffPage() {
   }
 
   return (
-    <div className="st3">
+    <div className={`st3${developing ? ' tm-develop' : ''}`}>
       <div className="st3-top">
         <div className="st3-seg" role="radiogroup" aria-label="Розділ персоналу">
           <button type="button" role="radio" aria-checked={tab === 'team'} className={`tm-seg${tab === 'team' ? ' is-on' : ''}`} onClick={() => setTab('team')}>{tab === 'team' ? <SegThumb group="staff" /> : null}<span>Команда</span></button>

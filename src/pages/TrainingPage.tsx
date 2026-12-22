@@ -27,7 +27,7 @@ import {
   type MenuItem,
   type Status,
 } from '../components/menu/menuShared';
-import { SegThumb } from '../lib/motion';
+import { SegThumb, useDevelop } from '../lib/motion';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { plural } from '../lib/text';
 import {
@@ -143,6 +143,7 @@ export function TrainingPage() {
   const requested = params.get('tab');
   const [training, setTraining] = useState<TrainingBootstrap | null>(null);
   const [loading, setLoading] = useState(true);
+  const developing = useDevelop(!training && loading);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Lesson | null>(null);
   const [ruleEditor, setRuleEditor] = useState<Rule | 'new' | null>(null);
@@ -250,7 +251,7 @@ export function TrainingPage() {
   const pageError = error || menu.error;
 
   return (
-    <div className="mv3 tr" ref={topRef}>
+    <div className={`mv3 tr${developing ? ' tm-develop' : ''}`} ref={topRef}>
       {!open ? (
         <div className="mv3-top">
           <div className={`mv3-seg${canSeeTeam ? '' : ' is-two'}`} role="radiogroup" aria-label="Розділ навчання" data-tour="training-tabs">

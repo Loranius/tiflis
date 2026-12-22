@@ -16,6 +16,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Overlay } from '../components/Overlay';
+import { useDevelop } from '../lib/motion';
 import { photoFileProblem, resizePhotoFile } from '../lib/photo';
 import { secureApi } from '../lib/secureApi';
 import './menu-v3.css';
@@ -66,6 +67,7 @@ export const prefetch = prefetchMenu;
 /** The menu as a reference (and the kitchen's editor). Learning it lives in «Навчання». */
 export function MenuPage() {
   const { data, items, setItems, progress, loading, error, setError, load, saveStatus } = useMenuData();
+  const developing = useDevelop(!data && loading);
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
 
@@ -84,7 +86,7 @@ export function MenuPage() {
   }
 
   return (
-    <div className="mv3">
+    <div className={`mv3${developing ? ' tm-develop' : ''}`}>
       <div className="mv3-top">
         {/* Everyone who opens the Menu also has «Навчання» (same roles in acl.ts). */}
         <Link to="/training?tab=menu" className="mv3-learn" data-tour="menu-learn">

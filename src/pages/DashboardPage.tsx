@@ -14,7 +14,7 @@ import {
 } from '../lib/dutyPlannerClient';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { addDaysToDateKey, isKyivWeekday } from '../lib/time';
-import { GoldBurst, spring, useFirstTime } from '../lib/motion';
+import { GoldBurst, spring, useDevelop, useFirstTime } from '../lib/motion';
 import { CASH_SAVED_EVENT, type CashSavedDetail } from '../components/mascot/events';
 import './home-v3.css';
 import { initials, plural } from '../lib/text';
@@ -373,6 +373,7 @@ export function DashboardPage() {
   const [reservations, setReservations] = useState<TodayReservationsResponse | null>(() => peekSecureApi({ action: 'today_reservations_get' }, 'tiflis-today-reserve-api'));
   const [todayCash, setTodayCash] = useState<TodayCashResponse | null>(() => peekSecureApi({ action: 'today_cash_get' }, 'tiflis-today-cash-api'));
   const [loading, setLoading] = useState(true);
+  const developing = useDevelop(!schedule && loading);
   const [failed, setFailed] = useState<string[]>([]);
   const [savingTask, setSavingTask] = useState<number | null>(null);
 
@@ -638,7 +639,7 @@ export function DashboardPage() {
   const openTabs = NAV_ORDER.filter((key) => key !== 'today' && myPages.includes(key) && !(isClosedOnDayOff(key) && dayOff.locked(key)));
 
   return (
-    <div className={`hv3${offKind ? ' is-off' : ''}`}>
+    <div className={`hv3${developing ? ' tm-develop' : ''}${offKind ? ' is-off' : ''}`}>
       <header className="hv3-mast">
         <m.div className="hv3-mast-inner" style={parallax}>
           <m.img

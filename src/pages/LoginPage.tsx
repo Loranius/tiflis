@@ -7,6 +7,7 @@ import {
   registerPortalUser,
   requestPasswordReset,
 } from '../lib/publicAuthApi';
+import { GoldFlow } from '../components/GoldFlow';
 import { SegThumb } from '../lib/motion';
 import wordmark from '../assets/brand/tiflis-wordmark-gold.png';
 import './auth-v3.css';
@@ -146,6 +147,7 @@ export function LoginPage() {
 
   return (
     <main className="auth3">
+      <GoldFlow />
       <div className="auth3-col">
         <img className="auth3-logo" src={wordmark} alt="Tiflis restaurant" width={150} height={96} />
 

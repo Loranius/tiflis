@@ -27,7 +27,7 @@ import { useSearchParams } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { CashTopList, rankMovement, type CashTopPeriod, type CashTopRow } from '../components/CashTopList';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
-import { CountUp, SegThumb, TabLine, playDialogExit } from '../lib/motion';
+import { CountUp, GoldWave, SegThumb, TabLine, playDialogExit, useDevelop } from '../lib/motion';
 import { Overlay } from '../components/Overlay';
 import { CASH_SAVED_EVENT, type CashSavedDetail } from '../components/mascot/events';
 import { getKyivDateKey } from '../lib/time';
@@ -267,6 +267,9 @@ export function CashPage() {
   const [dayView, setDayView] = useState<DayView>(() => readDayView());
   // The day just saved: its row in «Записи» glows once so the eye finds it.
   const [freshDate, setFreshDate] = useState<string | null>(null);
+  // Each save in the period on screen sends one gold wave through the payout card.
+  const [wave, setWave] = useState(0);
+  const developing = useDevelop(!data && loading);
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -455,6 +458,7 @@ export function CashPage() {
       }
       await load();
       setFreshDate(next.date);
+      if (inDayRange(next.date, month, range.from, range.to)) setWave((value) => value + 1);
       return true;
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Запис не збережено. Перевір зʼєднання і спробуй ще раз.');
@@ -493,7 +497,7 @@ export function CashPage() {
   const denseAxis = days.length > 16;
 
   return (
-    <div className="cv3" aria-busy={loading}>
+    <div className={`cv3${developing ? ' tm-develop' : ''}`} aria-busy={loading}>
       <div className="cv3-bar">
         <div className="cv3-tabs" role="tablist" aria-label="Розділи каси">
           <button type="button" role="tab" aria-selected={tab === 'overview'} className={`tm-tab${tab === 'overview' ? ' is-on' : ''}`} onClick={() => changeTab('overview')}>Огляд{tab === 'overview' ? <TabLine group="cash" /> : null}</button>
@@ -564,13 +568,14 @@ export function CashPage() {
 
           <div className="cv3-main">
             <div className="cv3-side">
-            <section className="cv3-payout" aria-labelledby="cv3-payout-title">
+            <section className="cv3-payout tm-wave-host" aria-labelledby="cv3-payout-title">
+              {wave && !editor ? <GoldWave key={wave} /> : null}
               <div className="cv3-payout-head">
                 <h2 id="cv3-payout-title">{overviewPeriod === 'month' ? 'Зарплата за місяць' : 'До виплати'}</h2>
                 <span>{rangeLabel}</span>
               </div>
               {!viewingSelf && selectedStaff ? <p className="cv3-viewing">{selectedStaff.name}</p> : null}
-              <p className="cv3-payout-sum"><CountUp value={current.wage} format={amount} /><span>₴</span></p>
+              <p className="cv3-payout-sum"><CountUp value={current.wage} format={amount} hold={Boolean(editor)} /><span>₴</span></p>
               {showShiftsLeft ? (
                 <p className="cv3-shifts-left">
                   {shiftsLeft > 0

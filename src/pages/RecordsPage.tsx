@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Overlay } from '../components/Overlay';
+import { TiltCard } from '../components/TiltCard';
 import { useKyivDay } from '../hooks/useKyivDay';
 import { peekSecureApi, secureApi } from '../lib/secureApi';
 import { m } from 'motion/react';
@@ -326,7 +327,7 @@ function Fame({ board, myId }: { board: Leaderboard; myId: string }) {
         const mineInTop = group.top.some((row) => row.userId === myId);
         const own = group.comparison && group.comparison.userId === myId && !mineInTop ? group.comparison : null;
         return (
-          <m.article key={category.key} className={`rc3-plaque${rest.length ? '' : ' is-solo'}`} aria-labelledby={`rc3-${category.key}`} {...plaqueReveal}>
+          <TiltCard key={category.key} className={`rc3-plaque${rest.length ? '' : ' is-solo'}`} aria-labelledby={`rc3-${category.key}`} {...plaqueReveal}>
             <h2 id={`rc3-${category.key}`}>{category.title}</h2>
             {holder ? (
               <>
@@ -361,7 +362,7 @@ function Fame({ board, myId }: { board: Leaderboard; myId: string }) {
             ) : (
               <p className="rc3-empty">{category.manual ? 'Рекорд ще ніхто не вніс. Може, ти перший?' : 'Ще немає даних.'}</p>
             )}
-          </m.article>
+          </TiltCard>
         );
       })}
     </section>

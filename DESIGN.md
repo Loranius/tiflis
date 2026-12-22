@@ -724,7 +724,7 @@ The system is flat and tonal. Depth is a step up the ground → surface → surf
 - **Segment thumb** (`box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35)`): only on the selected option of a segmented control, to lift it off the track.
 
 ### Named Rules
-**The Tone Not Shadow Rule.** To raise something, move it one step up the surface ramp. Don't add a drop shadow, glow or gradient. The summary card sits on brand charcoal, while ordinary cards sit one step lower with a hairline border.
+**The Tone Not Shadow Rule.** To raise something, move it one step up the surface ramp. Don't add a drop shadow, glow or gradient (owner's exception, December 2026: the login screen's gold flow). The summary card sits on brand charcoal, while ordinary cards sit one step lower with a hairline border.
 
 ## Motion
 
@@ -732,19 +732,25 @@ Motion is expressive at the rare moments and quick at the everyday ones. It is b
 
 - **Springs:** `settle` (0.42s, no bounce) moves screens, cards and sheets; `glide` (0.38s, 0.12 bounce) moves the shared nav pill, segment thumbs and tab lines; `pop` (0.55s, 0.42 bounce) is for celebrations only. Eased tweens use `cubic-bezier(0.23, 1, 0.32, 1)` out (in CSS the token `--t-ease-out`; no other ease-out curve is typed by hand) and the logo wipe uses `cubic-bezier(0.77, 0, 0.175, 1)`.
 - **Screen change:** the incoming screen rises from 18px along the direction of travel (forward right, back left), from 0 opacity and a 6px blur; the top-bar title follows with 6px and a 4px blur. There is no exit animation, so the next screen is never delayed.
-- **Shared elements:** the gold wash under the active bottom-nav tab, the raised thumb of every segmented control and the gold underline of tab rows are one element each that glides to the new choice (`layoutId`), never a cross-fade.
+- **Bottom bar drop:** the gold wash under the active bottom-nav tab flows to the new tab like a drop (`NavDrop`): its leading edge runs ahead (0.26s), the trailing edge catches up (0.54s), and it gets up to a third thinner while stretched. Over Home it melts into the gold disc. On rotation or resize it snaps.
+- **Shared elements:** the raised thumb of every segmented control and the gold underline of tab rows are one element each that glides to the new choice (`layoutId`), never a cross-fade.
 - **Dialogs:** every sheet opened through `Overlay` (and the «Ще» sheet) rises 28px out of a 6px blur at 0.97 scale over 420ms while the scrim fades in over 220ms. Because the shared modal CSS pins `transform` on phones, this runs on the independent `translate` / `scale` properties through the Web Animations API. The «Ще» sheet has a grab strip and closes on a downward swipe past 90px or a fast flick, otherwise it springs back. The cash day dialog also leaves: the scrim fades and the sheet drops 12px while fading, in 160ms (`playDialogExit`), faster than it entered; after a save, that day's row in «Записи» glows gold once and fades over 1.2s (colour only, so it plays under «reduce motion» too).
 - **Home:** the first visit of a session plays the entrance once: the wordmark is wiped in left to right out of a blur, the date rises, the greeting arrives word by word, then cards cascade 50ms apart. Later visits only get the screen change. On scroll, the masthead content drifts down at about 0.23× the page and fades to 25% (parallax). The wordmark wipe ends with no clip at all, so the mark is never left cut. The shift track fills from the left on load and the «now» mark pops in.
 - **Celebrations:** when a birthday is today, light sweeps the notice once, the cake wobbles and gold confetti bursts once per day. On Records, plaques and rows rise into view as you scroll (once each), record values roll up, the holder's trophy pops and the «Рекорд ресторану» badge gets the sweep, plus confetti once a day when the record is yours.
 - **Press:** primary and secondary buttons dip to `scale(0.97)` on press (the full-width duty tabs to 0.98) with `transform 160ms var(--t-ease-out)`; under «reduce motion» they only change colour. Bars of the cash day chart reveal their height with `clip-path: inset()` (0.35s), never by animating `height`; menu progress bars grow with `scaleX`.
 - **Numbers:** «До виплати» on Cash and record values roll up to their value (0.7s) and roll between values when the period changes; the screen reader always gets the final number. Cash-top rows slide to their new places when the ranking changes.
 
+- **Saved cash:** after a day is saved on Каса, once the dialog has left, one gold wave rises through the payout card behind the text and drains (1.7s, `GoldWave`), while «До виплати» rolls to its new value. Only when the saved day is in the period on screen; cancelling plays nothing.
+- **Record plaques:** a plaque leans up to 6° toward the finger or pointer and a soft glare follows it (`TiltCard`). A touch that becomes a scroll returns it flat.
+- **Loading → data:** after a real wait (120ms or more) the data fades in where the loading blocks stood, top to bottom 60ms apart (0.42s), under one passing band of gold light (`useDevelop`, `.tm-develop`). Opacity only. Screens painted from memory stay instant, and Рекорди keeps its own reveal.
+- **Login:** dark gold flows slowly behind the logo (`GoldFlow`: raw WebGL, half resolution, 30fps, gold at most 18% over the ground so text keeps 4.5:1). It pauses in a hidden tab, draws one still frame on weak phones, under «save data» and «reduce motion», and leaves a plain gradient without WebGL.
+
 ### Named Rules
 **The Once Rule.** Expressive motion (the logo wipe, the Home cascade, confetti) plays once per session or once per day, keyed in browser storage, so the tenth visit of a shift is calm.
 
 **The Still Rule.** Under «reduce motion» nothing decorative moves: no entrance, blur, wipe, parallax, sheen, confetti, swipe or roll-up. State changes still happen instantly.
 
-**The No Loop Rule.** No looping attention motion (pulsing, breathing, glowing). The only loops are loading skeletons and spinners, and the mascot's idle life (breathing, blinking, stepping), which is the character itself, not an attention cue.
+**The No Loop Rule.** No looping attention motion (pulsing, breathing, glowing). The only loops are loading skeletons and spinners, and the mascot's idle life (breathing, blinking, stepping), which is the character itself, not an attention cue, and the login screen's gold flow (owner's exception, December 2026; that screen only).
 
 ## Shapes
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LazyMotion,
   MotionConfig,
@@ -77,15 +77,64 @@ export function useFirstTime(key: string, scope: 'session' | 'day' = 'session'):
   return first;
 }
 
+/**
+ * True for a moment after a real wait ends: put `tm-develop` on the page root
+ * then, and the data develops where the loading blocks stood (motion.css).
+ * A screen painted from memory waits only a few milliseconds and stays instant.
+ */
+export function useDevelop(waiting: boolean): boolean {
+  const [on, setOn] = useState(false);
+  const since = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (waiting) {
+      since.current ??= performance.now();
+      return;
+    }
+    const start = since.current;
+    since.current = null;
+    if (start === null || performance.now() - start < 120 || prefersReducedMotion()) return;
+    setOn(true);
+  }, [waiting]);
+  useEffect(() => {
+    if (!on) return;
+    const timer = window.setTimeout(() => setOn(false), 1000);
+    return () => window.clearTimeout(timer);
+  }, [on]);
+  return on;
+}
+
+/**
+ * A gold wave that rises once through its card and drains away (a saved day on
+ * Каса). The card needs `tm-wave-host`; give a new `key` to play it again.
+ */
+export function GoldWave() {
+  const reduce = useReducedMotion();
+  if (reduce) return null;
+  return (
+    <span className="tm-wave" aria-hidden="true">
+      <span>
+        {['is-back', 'is-front'].map((name) => (
+          <svg key={name} className={name} viewBox="0 0 400 100" preserveAspectRatio="none">
+            <path d="M0 9Q25 0 50 9T100 9T150 9T200 9T250 9T300 9T350 9T400 9V100H0Z" />
+          </svg>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 /** A number that rolls up to its value when it first appears or changes. */
 export function CountUp({
   value,
   format,
   duration = 0.7,
+  hold = false,
 }: {
   value: number;
   format: (value: number) => string;
   duration?: number;
+  /** Keep the old number for now (a dialog covers it) and roll when released. */
+  hold?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const previous = useRef(0);
@@ -93,22 +142,28 @@ export function CountUp({
   formatRef.current = format;
   const reduce = useReducedMotion();
 
-  useEffect(() => {
+  // Before paint, so the final number never flashes ahead of the roll.
+  useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
     const show = (latest: number) => {
       // Whole numbers while rolling; the exact value on the last frame.
       node.textContent = formatRef.current(latest === value ? value : Math.round(latest));
     };
+    if (hold) {
+      show(previous.current);
+      return;
+    }
     if (reduce || !Number.isFinite(value)) {
       show(value);
       previous.current = value;
       return;
     }
+    show(previous.current);
     const controls = animate(previous.current, value, { duration, ease: ease.out, onUpdate: show });
     previous.current = value;
     return () => controls.stop();
-  }, [value, duration, reduce]);
+  }, [value, duration, reduce, hold]);
 
   // The final value is rendered for screen readers and no-JS snapshots.
   return <span ref={ref}>{format(value)}</span>;
