@@ -1,9 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { linkTelegram, unlinkTelegram } from "./telegram.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const ALLOWED_ORIGINS = new Set(
   (Deno.env.get("ALLOWED_ORIGINS") ?? "")
     .split(",")
@@ -21,6 +23,8 @@ const ACTIONS = new Set([
   "birthdays_save",
   "birthdays_delete",
   "staff_upload_avatar",
+  "staff_telegram_link",
+  "staff_telegram_unlink",
 ]);
 const AVATAR_BUCKET = "images";
 const AVATAR_PREFIX = "avatars/";
@@ -56,6 +60,7 @@ const ROLE_LABELS: Record<string, string> = {
 type StaffProfile = {
   user_id: string;
   legacy_user_id: string | null;
+  display_name?: string | null;
   role: string;
   role2: string | null;
   active: boolean;
@@ -300,6 +305,25 @@ function safeStaff(staff: LegacyStaff, linked: Map<string, StaffProfile>, nextSh
     nextShift: nextShift.get(staff.id) || null,
     monthShiftCount: monthShifts.get(staff.id) || 0,
   };
+}
+
+/** Tells the employee that the link works. The link stands even if this fails. */
+async function sendLinkedMessage(telegramId: number, name: string): Promise<boolean> {
+  if (!BOT_TOKEN) return false;
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: telegramId,
+        text: `✅ Цей Telegram привʼязано до акаунта «${name}» на порталі Тифліс.\n\nНатисни «Портал» біля поля вводу — увійдеш без пароля. Сюди ж приходитимуть сповіщення.`,
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 /* Session check without a round-trip to Auth: the access token is verified
@@ -609,6 +633,19 @@ Deno.serve(async (req: Request) => {
       if (legacyUpdate.error) throw legacyUpdate.error;
       if (profileUpdate.error) throw profileUpdate.error;
       return json(req, { ok: true });
+    }
+
+    if (action === "staff_telegram_link" || action === "staff_telegram_unlink") {
+      const actor = { id: profile.legacy_user_id, name: profile.display_name || "Адміністратор" };
+      const targetId = cleanText(body.user_id, 120);
+      if (action === "staff_telegram_unlink") {
+        const result = await unlinkTelegram(admin, actor, targetId);
+        return json(req, result.body, result.status);
+      }
+      const { status, body: linked } = await linkTelegram(admin, actor, targetId, body.telegram_id);
+      if (linked.ok !== true) return json(req, linked, status);
+      const notified = await sendLinkedMessage(Number(linked.telegramId), String(linked.name));
+      return json(req, { ok: true, telegramUsername: linked.telegramUsername, notified });
     }
 
     if (action === "birthdays_save") {

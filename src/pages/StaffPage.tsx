@@ -329,6 +329,7 @@ export function StaffPage() {
             onReset={() => void resetPassword(selected)}
             busy={acting}
             error={actionError}
+            onTelegram={(change) => { setSelected({ ...selected, ...change }); void load(); }}
           />
         </Overlay>
       ) : null}
@@ -364,9 +365,55 @@ function Portrait({ member, size = 'wall' }: { member: Pick<StaffMember, 'avatar
   );
 }
 
-function Profile({ member, isMe, canManage, busy, error, onClose, onEdit, onArchive, onReset }: {
+type TelegramChange = Pick<StaffMember, 'telegramLinked' | 'telegramUsername'>;
+
+/** Admin only: the link that lets a colleague in from the bot without a password. */
+function TelegramLink({ member, onChange }: { member: StaffMember; onChange: (change: TelegramChange) => void }) {
+  const [telegramId, setTelegramId] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ bad: boolean; text: string } | null>(null);
+  const linked = member.telegramLinked;
+
+  async function submit() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const response = await secureApi<{ ok: true; telegramUsername?: string | null; notified?: boolean }>(
+        linked ? { action: 'staff_telegram_unlink', user_id: member.id } : { action: 'staff_telegram_link', user_id: member.id, telegram_id: telegramId },
+        'tiflis-staff-api',
+      );
+      setTelegramId('');
+      setNote({ bad: false, text: linked ? 'Telegram відвʼязано.' : response.notified ? 'Готово, бот написав працівнику.' : 'Готово. Бот не зміг написати працівнику — скажи йому сам.' });
+      onChange({ telegramLinked: !linked, telegramUsername: response.telegramUsername ?? member.telegramUsername });
+    } catch (reason) {
+      setNote({ bad: true, text: reason instanceof Error ? reason.message : 'Не вдалося. Спробуй ще раз.' });
+    } finally {
+      setConfirming(false);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="st3-telegram" aria-label="Вхід через Telegram">
+      <p><b>Вхід через Telegram</b> · {linked ? 'привʼязано' : 'не привʼязано'}</p>
+      {linked ? (
+        <button type="button" className={confirming ? 'st3-danger is-confirm' : 'st3-secondary'} onClick={() => (confirming ? void submit() : setConfirming(true))} disabled={busy}>{confirming ? 'Так, відвʼязати й закрити входи' : 'Відвʼязати'}</button>
+      ) : (
+        <form className="st3-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <p className="is-wide">Працівник відкриває <a href="https://t.me/tiflis_vinn_bot" target="_blank" rel="noreferrer">@tiflis_vinn_bot</a>, тисне Start і надсилає тобі свій Telegram ID. Бери ID лише від нього особисто: він відкриває цей акаунт без пароля.</p>
+          <label><span>Telegram ID</span><input inputMode="numeric" autoComplete="off" value={telegramId} onChange={(event) => setTelegramId(event.target.value.replace(/\D/g, '').slice(0, 15))} /></label>
+          <button type="submit" className="st3-secondary" disabled={busy || telegramId.length < 5}>Привʼязати</button>
+        </form>
+      )}
+      {note ? <p className={note.bad ? 'st3-sheet-error' : 'st3-telegram-done'} role={note.bad ? 'alert' : 'status'}>{note.text}</p> : null}
+    </section>
+  );
+}
+
+function Profile({ member, isMe, canManage, busy, error, onClose, onEdit, onArchive, onReset, onTelegram }: {
   member: StaffMember; isMe: boolean; canManage: boolean; busy: boolean; error: string | null;
-  onClose: () => void; onEdit: () => void; onArchive: (active: boolean) => void; onReset: () => void;
+  onClose: () => void; onEdit: () => void; onArchive: (active: boolean) => void; onReset: () => void; onTelegram: (change: TelegramChange) => void;
 }) {
   // Focus lands on the name, not the close button, so the sheet opens without a ring on ✕.
   const nameRef = useRef<HTMLHeadingElement>(null);
@@ -409,6 +456,8 @@ function Profile({ member, isMe, canManage, busy, error, onClose, onEdit, onArch
           {canManage ? (
             <p className="st3-admin-note">Логін <b>{member.login}</b> · {member.authLinked ? 'входить у портал' : 'ще без входу в портал'}{member.fired ? ' · в архіві' : ''}</p>
           ) : null}
+
+          {canManage && (isMe || member.id !== 'sysadmin') && (member.telegramLinked || !member.fired) ? <TelegramLink member={member} onChange={onTelegram} /> : null}
 
           {error ? <p className="st3-sheet-error" role="alert">{error}</p> : null}
 

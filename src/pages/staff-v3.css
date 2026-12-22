@@ -356,6 +356,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* On phones modal-runtime.css turns this into a grid; without a full-width
+     column the sheet would change its width with the text inside. */
+  grid-template-columns: minmax(0, 1fr);
   padding: 24px;
   background: rgba(8, 8, 7, 0.62);
   animation: st3-fade 0.18s ease-out;
@@ -478,6 +481,25 @@
 }
 
 .st3-admin-note b { color: var(--t-text-2); font-weight: 600; }
+
+.st3-telegram {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--t-radius-m);
+  background: var(--t-surface-2);
+  font-size: 14px;
+  color: var(--t-text-2);
+}
+
+.st3-telegram b { color: var(--t-text); }
+.st3-telegram a { color: var(--t-gold); }
+.st3-telegram .st3-form { align-items: end; }
+.st3-telegram .st3-form button { min-height: 48px; }
+.st3-telegram .st3-form input,
+.st3-telegram .st3-secondary { background: var(--t-surface-3); }
+.st3-telegram-done { color: var(--t-text); }
 
 .st3-actions {
   display: flex;
