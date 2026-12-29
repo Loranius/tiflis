@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { nextFirstCash } from "./first-cash.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -983,9 +984,8 @@ Deno.serve(async (req: Request) => {
       if (cash === null || tips === null || extraAmount === null) return json(req, { ok: false, error: "Invalid amount" }, 400);
       const extraNote = cleanText(body.extra_note, 300);
 
-      const existingResult = await serviceClient.from("cash").select("first_cash").eq("user_id", targetUserId).eq("date", date).maybeSingle();
+      const existingResult = await serviceClient.from("cash").select("cash,first_cash").eq("user_id", targetUserId).eq("date", date).maybeSingle();
       if (existingResult.error) throw existingResult.error;
-      const existingFirstCash = existingResult.data?.first_cash;
 
       if (cash === 0 && tips === 0) {
         await clearCashDay(serviceClient, targetUserId, date, isAdmin(profile));
@@ -995,7 +995,7 @@ Deno.serve(async (req: Request) => {
           date,
           cash,
           tips,
-          first_cash: numberOf(existingFirstCash) > 0 ? existingFirstCash : cash,
+          first_cash: nextFirstCash(existingResult.data, cash, isAdmin(profile)),
         }, { onConflict: "user_id,date" });
         if (error) throw error;
       }
